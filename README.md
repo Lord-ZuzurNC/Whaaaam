@@ -1,10 +1,15 @@
-# Whaaaam
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="static/logo_dark.svg">
+    <img src="static/logo.svg" alt="Whaaaam" width="320">
+  </picture>
+</h1>
 
 **Whaaaam** tells you what Minecraft version and mod loader all your mods have in common.
 
 Paste your CurseForge and Modrinth mod URLs, and see which Minecraft versions and loaders (Forge, Fabric, NeoForge, Quilt) your entire mod list agrees on — or, when it doesn't fully agree, what most of it shares and which mods fall outside.
 
-![Whaaaam checking a five-mod list, shown across the four themes](docs/screenshot_themes.png)
+![Whaaaam checking a five-mod list, in the light and dark themes with the mauve and orange accents](docs/screenshot_themes.png)
 
 ## Features
 
@@ -14,7 +19,7 @@ Paste your CurseForge and Modrinth mod URLs, and see which Minecraft versions an
 - **Dual Interface** - Use via CLI or web browser; both give the same answer in the same words
 - **Smart Filtering** - Filter results by Minecraft version or mod loader without changing the verdict
 - **Export Options** - Download your mod list as Markdown or CSV
-- **Light and Dark** - The Catppuccin palettes Latte and Macchiato
+- **Light and Dark** - The Catppuccin palettes Latte and Macchiato, with a mauve or orange accent
 - **Nothing to Install, Nothing Sent to Us** - The page runs entirely in your browser; there is no Whaaaam server
 
 ## Quick Start

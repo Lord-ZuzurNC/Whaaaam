@@ -291,8 +291,8 @@ test("the page works from a sub-path: no asset address starts at the root", () =
   }
 });
 
-// [foreground, background, minimum contrast]. The accents on --surface may be 3:1
-// only because the wordmark is WCAG large text, hence the --step-3 check.
+// [foreground, background, minimum contrast]. 3:1 is the floor for control
+// edges and the logo; anything read as text needs 4.5:1.
 const CONTRAST = [
   ["text", "bg", 4.5], ["text", "surface", 4.5], ["subtext", "bg", 4.5], ["subtext", "surface", 4.5],
   ["text", "good-tint", 4.5], ["text", "warn-tint", 4.5], ["text", "bad-tint", 4.5], ["on-accent", "mauve", 4.5], ["on-accent", "orange", 4.5],
@@ -301,7 +301,6 @@ const CONTRAST = [
 
 test("every palette clears WCAG AA", () => {
   const css = readFileSync(new URL("static/styles.css", import.meta.url), "utf8");
-  assert.ok(Number(css.match(/--step-3:\s*clamp\(\s*([\d.]+)rem/)[1]) >= 1.5, "the wordmark is no longer large text");
   const luminance = (hex) => [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))

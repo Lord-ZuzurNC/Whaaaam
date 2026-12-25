@@ -9,7 +9,7 @@ command line needs Node.js 22 or newer.
 
 Whaaaam has no server. The page runs in your browser and talks to two services
 only, enforced by the Content-Security-Policy in `index.html`: the Modrinth API
-and the CurseForge API. The wordmark font comes from Google Fonts.
+and the CurseForge API.
 
 - **CurseForge API key:** saved in the browser's `localStorage` if you enter one,
   and sent only to CurseForge. `localStorage` is shared by every page on the same

@@ -78,17 +78,10 @@
 
 :root {
   --font-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Press Start 2P", ui-monospace, monospace;
 
   --step--1: 0.8125rem;   /* labels, metadata */
   --step-0: 1rem;         /* body */
   --step-2: clamp(1.05rem, 0.9rem + 0.9vw, 1.35rem);  /* verdict */
-  /* 1.5rem floor is deliberate: at 24px/400 the wordmark is WCAG "large text",
-     so the accent only needs 3:1 and Catppuccin's Latte blue passes on --surface
-     (4.04:1) with no deviation from the stock palette. Below 24px it would need
-     4.5:1, which that blue does not reach on any light surface. */
-  --step-3: clamp(1.5rem, 0.7rem + 2.6vw, 2rem);      /* wordmark */
-  /* Kept clear of the wordmark at both ends so the answer still outranks it. */
   --step-4: clamp(1.9rem, 1.1rem + 3.2vw, 2.75rem);   /* the answer */
 
   --radius: 8px;
@@ -177,10 +170,10 @@ a:visited {
 }
 
 /* ============================================================
-   4. HEADER + WORDMARK
+   4. HEADER + LOGO
    ------------------------------------------------------------
    The header is a quiet surface. The accent is spent on the
-   wordmark and the primary action, and nowhere else.
+   logo and the primary action, and nowhere else.
    ============================================================ */
 
 header {
@@ -195,11 +188,20 @@ header {
 
 h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--step-3);
-  font-weight: 400;
-  line-height: 1.1;
-  color: var(--accent);
+  line-height: 0;
+}
+
+.logo {
+  width: clamp(9rem, 5rem + 12vw, 14rem);
+  height: auto;
+}
+
+.logo-ink {
+  fill: var(--text);
+}
+
+.logo-accent {
+  fill: var(--accent);
 }
 
 .icon {
@@ -592,10 +594,9 @@ main [inert] {
   border-color: var(--bad);
 }
 
-/* The product's one output. It is set a step above the wordmark because the
-   answer, not the brand, is what the page exists to deliver — and on its own
-   line so it survives the sentence wrapping around it. Not Press Start 2P:
-   DESIGN.md reserves the display face for the wordmark alone. */
+/* The product's one output. The largest type on the page because the answer,
+   not the brand, is what the page exists to deliver — and on its own line so
+   it survives the sentence wrapping around it. */
 .verdict-figure {
   display: block;
   margin: 0.15em 0 0.1em;
@@ -682,7 +683,7 @@ th {
 /* Rows for mods that could not be checked. They stay in the table and
    say why — they are never dropped from the list or the count. The mark is
    a drawn icon, not text: a status hue is legal on a graphic (3:1, lowest is
-   Frappé at 3.57:1) where it would fail as type. The words carry the state. */
+   3:1 is enough for a graphic) where it would fail as type. The words carry the state. */
 .row-unchecked .col-source {
   color: var(--bad);
 }
@@ -766,58 +767,30 @@ details[open] > summary {
    ============================================================ */
 
 .footer {
-  width: 100%;
-  margin-top: auto;
-  padding: 1rem var(--gutter);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  color: var(--subtext);
-  font-size: var(--step--1);
-}
-
-.footer-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  width: min(100%, var(--shell));
-  margin: 0 auto;
-  flex-wrap: wrap;
-}
-
-.footer-col {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.footer-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-}
-
-.footer-info {
-  margin: 0;
+  padding: 0.5rem var(--gutter);
+  border-top: 1px solid var(--line);
+  font-size: var(--step--1);
   color: var(--subtext);
-  line-height: 1.6;
 }
 
-.footer-col .icons {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+.footer p {
+  margin: 0;
 }
 
-.footer-col .icons a {
-  display: inline-flex;
-  padding: 4px;
-  border-radius: var(--radius-sm);
+.footer a:visited {
+  color: inherit;
+  text-decoration-color: var(--accent);
 }
 
-.footer-col .icons img {
-  height: 22px;
-  width: auto;
+.footer-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -11px;
 }
 
 /* ============================================================
@@ -893,12 +866,6 @@ details[open] > summary {
   .input-actions {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .footer-row {
-    flex-direction: column;
-    gap: 0.75rem;
-    text-align: center;
   }
 }
 

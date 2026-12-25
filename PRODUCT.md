@@ -40,15 +40,15 @@ Whaaaam takes a pasted list of CurseForge and Modrinth mod URLs and returns the 
 ## Brand Commitments
 
 - Name **Whaaaam**. Author Lord_ZuzurNC. MIT licensed.
-- **Catppuccin is binding.** The four palettes (Latte, Frappé, Macchiato, Mocha — Mocha default) are the only theme system to implement. Do not introduce a competing palette or a fifth theme identity.
-- **Press Start 2P is not fixed.** The current pixel wordmark font is replaceable; it carries no commitment.
+- **Catppuccin is binding.** Two palettes, Latte and Macchiato (default), and two accents, mauve (default) and orange. Do not add others.
+- **The logo is fixed.** Four overlapping blocks with their shared part lit, and the four "a" in the accent colour. See `DESIGN.md`.
 - **Canonical repository:** GitHub, `Lord-ZuzurNC/Whaaaam`.
 
 ## Evidence on Hand
 
-- Screenshots: `docs/screenshot_light.png`, `docs/screenshot_dark.png`, `docs/screenshot_themes.png`.
+- Screenshot: `docs/screenshot_themes.png`.
 - Real output strings from shipped code: `All your mods are compatible with Fabric 1.20.1 & Forge 1.20.1` and `Most of your mods share: Fabric 1.20.1 (8/10)`.
-- Assets: `static/favico.ico` (16/32/48), `favicon-32.png`, `apple-touch-icon.png`, `logo-48.png`, CurseForge / Modrinth / GitHub marks in light and dark variants.
+- Assets in `static/`: `logo.svg`, `logo_dark.svg`, `favicon.svg`, `favicon.ico` (16/32/48), `apple-touch-icon.png`, CurseForge / Modrinth / GitHub marks in light and dark variants.
 - **No** testimonials, named users, install counts, uptime figures, benchmarks, or press coverage exist. Do not fabricate any.
 
 ## Product Principles
@@ -61,4 +61,4 @@ Whaaaam takes a pasted list of CurseForge and Modrinth mod URLs and returns the 
 
 ## Accessibility & Inclusion
 
-No user-specific accessibility requirement was established. The repository's checked-in instructions commit to semantic HTML, ARIA roles for custom controls, keyboard navigation, and sufficient contrast across all four Catppuccin themes; treat that as the standing floor.
+No user-specific accessibility requirement was established. The repository's checked-in instructions commit to semantic HTML, ARIA roles for custom controls, keyboard navigation, and sufficient contrast across both themes and both accents; treat that as the standing floor.
