@@ -232,7 +232,7 @@ function renderTable(results) {
   );
   fillSelect(
     versionSelect,
-    [...allVersions].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    [...allVersions].sort((a, b) => b.localeCompare(a, undefined, { numeric: true })),
     selectedVersion
   );
   fillSelect(loaderSelect, [...allLoaders].sort(), selectedLoader);
