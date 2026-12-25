@@ -1,3 +1,5 @@
+import { checkUrls, computeCompatibility, storageCache, toCSV, toMarkdown, wasChecked } from "./core.js";
+
 // The rendered theme is whatever [data-theme] says. Nothing else tracks it.
 function isDarkTheme() {
   return document.documentElement.getAttribute("data-theme") !== "latte";
@@ -122,13 +124,13 @@ const ThemeManager = (() => {
     const dark = isDarkTheme();
     document.querySelectorAll(".provider-logo").forEach((img) => {
       if (img.alt === "CurseForge") {
-        img.src = dark ? "/static/cf_dark.svg" : "/static/cf.svg";
+        img.src = dark ? "static/cf_dark.svg" : "static/cf.svg";
       } else if (img.alt === "Modrinth") {
-        img.src = dark ? "/static/mr_dark.svg" : "/static/mr.svg";
+        img.src = dark ? "static/mr_dark.svg" : "static/mr.svg";
       }
     });
     document.querySelectorAll(".github-icon").forEach((img) => {
-      img.src = dark ? "/static/github_dark.svg" : "/static/github.svg";
+      img.src = dark ? "static/github_dark.svg" : "static/github.svg";
     });
   }
 
@@ -206,55 +208,6 @@ if (document.readyState === "loading") {
   ThemeManager.initTheme();
 }
 
-// ---- Helpers ----
-function normalizeLoader(l) {
-  if (!l) return l;
-  l = l.toLowerCase();
-  if (l.includes("neo")) return "NeoForge";
-  if (l.includes("forge")) return "Forge";
-  if (l.includes("fabric")) return "Fabric";
-  if (l.includes("quilt")) return "Quilt";
-  return l.charAt(0).toUpperCase() + l.slice(1);
-}
-
-function postJSON(url, data, signal) {
-  return fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-    signal,
-  }).then(async (res) => {
-    // The body carries the reason for a refusal; fall back to the status only
-    // when it does not (Werkzeug's own 413 page, for one).
-    const parsed = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((parsed && parsed.error) || httpProblem(res.status));
-    return parsed;
-  });
-}
-
-// A status code is a cause, not a message. Name what it means for the user.
-function httpProblem(status) {
-  // A 429 on /analyze is this server's own per-connection limit (deploy/
-  // nginx.conf). An upstream limit never surfaces here: it arrives as a
-  // per-mod row, "CurseForge is rate-limiting requests".
-  if (status === 429) return "Too many checks from your connection. Wait a moment, then check again.";
-  if (status === 404) return "That address is not available on this server.";
-  if (status === 413) return "That list is too long to check in one go.";
-  if (status >= 500) return "The server ran into a problem.";
-  return `The server refused the request (${status}).`;
-}
-
-// Browser network errors arrive unpunctuated ("Failed to fetch"), which makes a
-// mess of any sentence built around them.
-function requestProblem(err) {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return "You appear to be offline.";
-  }
-  const message = err && err.message ? String(err.message).trim() : "";
-  if (!message) return "The request did not complete.";
-  return /[.!?]$/.test(message) ? message : `${message}.`;
-}
-
 // ---- Status line (validation + request failures) ----
 const statusEl = document.getElementById("form-status");
 const announceEl = document.getElementById("sr-announce");
@@ -269,152 +222,6 @@ function setStatus(message, tone) {
   statusEl.textContent = message || "";
   statusEl.hidden = !message;
   statusEl.dataset.tone = tone || "";
-}
-
-// ---- Compatibility ----
-// `mods` are the ones we successfully fetched versions for; `uncheckedCount` is
-// how many were submitted but could not be resolved. Mods we could not check are
-// never dropped from the denominator — an unchecked mod is an unanswered question,
-// not a compatible one.
-// Mirror of compat.py. Change one, change the other, and run test_compat.py,
-// which executes THIS function against the same cases as the Python.
-function computeCompatibility(mods, uncheckedCount, timedOut = 0, onlyVersion = "", onlyLoader = "") {
-  // Declared inside the function on purpose: test_compat.py extracts this
-  // function by brace-matching, so anything it depends on must live within it.
-  const CACHE_REMEDY =
-    "Everything fetched is cached, so checking again will be quick.";
-  // Declared inside for the same reason as CACHE_REMEDY: test_compat.py extracts
-  // this function by brace-matching and nothing outside it comes along.
-  const outstanding = () =>
-    timedOut === uncheckedCount
-      ? `the check ran out of time before ${timedOut} could be fetched`
-      : `${uncheckedCount} could not be checked, ${timedOut} of them because the check ran out of time`;
-  const total = mods.length + uncheckedCount;
-  if (!total) return { type: "bad", headline: "", keys: [], text: "No mods to check" };
-  if (!mods.length) {
-    // A run that ran out of time is an incomplete answer, never a negative one.
-    if (timedOut) {
-      return {
-        type: "warning",
-        headline: "",
-        keys: [],
-        text: `None of your ${total} mods were fetched — ${outstanding()}. ${CACHE_REMEDY}`,
-      };
-    }
-    return {
-      type: "bad",
-      headline: "",
-      keys: [],
-      text: `None of your ${total} mods could be checked — see the reasons below`,
-    };
-  }
-
-  // Forcing narrows each mod's pairs, never the list: a mod with nothing left
-  // stays as an empty set, so it still counts against the total.
-  const perModSets = mods.map(
-    (m) =>
-      new Set(
-        (m.versions || [])
-          .filter(
-            ([v, l]) =>
-              (!onlyVersion || v === onlyVersion) &&
-              (!onlyLoader || normalizeLoader(l) === normalizeLoader(onlyLoader))
-          )
-          .map(([v, l]) => `${v}|${normalizeLoader(l)}`)
-      )
-  );
-
-  const intersection = [...perModSets[0]].filter((x) =>
-    perModSets.every((s) => s.has(x))
-  );
-
-  if (intersection.length > 0) {
-    const byLoader = {};
-    intersection.forEach((k) => {
-      const [v, l] = k.split("|");
-      if (!byLoader[l]) byLoader[l] = new Set();
-      byLoader[l].add(v);
-    });
-    // Sorted so the sentence is stable regardless of provider ordering.
-    const results = Object.entries(byLoader)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([loader, versions]) => {
-      const best = [...versions].sort((a, b) =>
-        b.localeCompare(a, undefined, { numeric: true })
-      )[0];
-      return `${loader} ${best}`;
-    });
-
-    if (!uncheckedCount) {
-      return {
-        type: "good",
-        headline: results.join(" & "),
-        keys: intersection,
-        text: `All your mods are compatible with ${results.join(" & ")}`,
-      };
-    }
-    if (timedOut) {
-      return {
-        type: "warning",
-        headline: results.join(" & "),
-        keys: intersection,
-        text: `${mods.length} of your ${total} mods share: ${results.join(
-          " & "
-        )} — ${outstanding()}. ${CACHE_REMEDY}`,
-      };
-    }
-    return {
-      type: "warning",
-      headline: results.join(" & "),
-      keys: intersection,
-      text: `${mods.length} of your ${total} mods share: ${results.join(
-        " & "
-      )} — ${uncheckedCount} could not be checked`,
-    };
-  }
-
-  // Before naming a "closest" match: if the run was cut short, the absence of a
-  // consensus is not evidence of one.
-  if (timedOut) {
-    return {
-      type: "warning",
-      headline: "",
-      keys: [],
-      text: `Only ${mods.length} of your ${total} mods were fetched — ${outstanding()}. This is not a full answer yet. ${CACHE_REMEDY}`,
-    };
-  }
-
-  // Partial agreement: report the largest consensus and its size.
-  const countMap = {};
-  perModSets.forEach((s) => {
-    s.forEach((k) => {
-      countMap[k] = (countMap[k] || 0) + 1;
-    });
-  });
-  const sorted = Object.entries(countMap).sort((a, b) => b[1] - a[1]);
-  if (!sorted.length && (onlyVersion || onlyLoader)) {
-    const label = [onlyLoader && normalizeLoader(onlyLoader), onlyVersion].filter(Boolean).join(" ");
-    return { type: "bad", headline: "", keys: [], text: `None of your mods have ${label} (0/${total})` };
-  }
-  if (!sorted.length)
-    return { type: "bad", headline: "", keys: [], text: "No version information for these mods" };
-
-  const [topKey, topCount] = sorted[0];
-  const [version, loader] = topKey.split("|");
-  if (topCount / total >= 0.5) {
-    return {
-      type: "warning",
-      headline: `${loader} ${version}`,
-      keys: [topKey],
-      text: `Most of your mods share: ${loader} ${version} (${topCount}/${total})`,
-    };
-  }
-  return {
-    type: "bad",
-    headline: `${loader} ${version}`,
-    keys: [topKey],
-    text: `No version works for all your mods. The closest is ${loader} ${version} (${topCount}/${total}).`,
-  };
 }
 
 // ---- Verdict banner ----
@@ -504,31 +311,9 @@ function hideLoading(focusTarget) {
   heartbeat = null;
 }
 
-// Deduplicate mods by provider + slug. Failed lookups have neither, so they key
-// on their URL — otherwise every failure would collapse into a single row.
-function dedupeMods(results) {
-  const seen = new Set();
-  const deduped = [];
-  results.forEach((mod) => {
-    const key =
-      mod.provider && (mod.slug || mod.id)
-        ? `${mod.provider}|${mod.slug || mod.id}`
-        : `url|${mod.url}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      deduped.push(mod);
-    }
-  });
-  return deduped;
-}
-
 function fillSelect(select, values, selected) {
   select.replaceChildren(new Option("All", ""));
   values.forEach((v) => select.add(new Option(v, v, false, v === selected)));
-}
-
-function wasChecked(mod) {
-  return Array.isArray(mod.versions) && mod.versions.length > 0;
 }
 
 // The mark on a row that could not be checked: a drawn alert, in the row's
@@ -604,7 +389,7 @@ function renderTable(results) {
   const isOutside = (mod) =>
     consensus.size > 0 &&
     !(mod.versions || []).some(([v, l]) =>
-      consensus.has(`${v}|${normalizeLoader(l)}`)
+      consensus.has(`${v}|${l}`)
     );
   const outsideMods = checked.filter(isOutside);
 
@@ -627,7 +412,7 @@ function renderTable(results) {
   checked.forEach((mod) =>
     mod.versions.forEach(([v, l]) => {
       allVersions.add(v);
-      allLoaders.add(normalizeLoader(l));
+      allLoaders.add(l);
     })
   );
   fillSelect(
@@ -645,7 +430,7 @@ function renderTable(results) {
       versions: mod.versions.filter(
         ([v, l]) =>
           (!selectedVersion || v === selectedVersion) &&
-          (!selectedLoader || normalizeLoader(l) === selectedLoader)
+          (!selectedLoader || l === selectedLoader)
       ),
     }))
     .filter((mod) => mod.versions.length > 0);
@@ -721,7 +506,7 @@ function renderTable(results) {
       img.width = 20;
       img.height = 20;
       const cf = mod.provider === "curseforge";
-      img.src = `/static/${cf ? "cf" : "mr"}${isDark ? "_dark" : ""}.svg`;
+      img.src = `static/${cf ? "cf" : "mr"}${isDark ? "_dark" : ""}.svg`;
       img.alt = cf ? "CurseForge" : "Modrinth";
       providerCell.appendChild(img);
     } else {
@@ -759,18 +544,13 @@ function renderTable(results) {
     const list = document.createElement("ul");
     list.className = "version-list";
 
-    const seen = new Set();
     mod.versions.forEach(([v, l]) => {
-      const loader = normalizeLoader(l);
-      const key = `${v}-${loader}`;
-      if (seen.has(key)) return;
-      seen.add(key);
       const li = document.createElement("li");
-      li.textContent = `${v} → ${loader}`;
+      li.textContent = `${v} → ${l}`;
       list.appendChild(li);
     });
 
-    const count = seen.size;
+    const count = mod.versions.length;
     summary.textContent = `${count} ${count === 1 ? "version" : "versions"}`;
     details.append(summary, list);
     versionsCell.appendChild(details);
@@ -821,7 +601,29 @@ function renderTable(results) {
 let lastResults = [];
 let inFlight = null;
 
-const CHECK_TIMEOUT_MS = 60000;
+// Emptied by the browser when the tab closes. Holds Modrinth answers only.
+let cache = null;
+try {
+  cache = storageCache(sessionStorage);
+} catch {
+  // Blocked storage: every check asks Modrinth again.
+}
+
+// ---- CurseForge key ----
+const KEY_STORAGE = "curseforge-key";
+const keyField = document.getElementById("cf-key");
+try {
+  keyField.value = localStorage.getItem(KEY_STORAGE) ?? "";
+} catch {
+  // Blocked storage: the key works until the page is closed.
+}
+keyField.addEventListener("change", () => {
+  const key = keyField.value.trim();
+  try {
+    if (key) localStorage.setItem(KEY_STORAGE, key);
+    else localStorage.removeItem(KEY_STORAGE);
+  } catch { /* as above */ }
+});
 
 function cancelCheck() {
   if (inFlight) inFlight.abort();
@@ -864,14 +666,14 @@ analyzeBtn.onclick = async () => {
   showLoading(urls.length);
   const controller = new AbortController();
   inFlight = controller;
-  // Pass a reason so the two abort paths can be told apart in the message.
-  const deadline = setTimeout(() => controller.abort("timeout"), CHECK_TIMEOUT_MS);
   let focusAfter = null;
   try {
-    const results = await postJSON("/analyze", { urls }, controller.signal);
-    if (results && results.error) throw new Error(results.error);
+    lastResults = await checkUrls(urls, {
+      apiKey: keyField.value.trim(),
+      cache,
+      signal: controller.signal,
+    });
     submittedCount = urls.length;
-    lastResults = dedupeMods(Array.isArray(results) ? results : []);
     // No announce() here: focus moves to the banner, which reads it out once.
     // Doing both spoke every verdict twice.
     focusAfter = renderTable(lastResults).banner;
@@ -884,19 +686,13 @@ analyzeBtn.onclick = async () => {
     tableEl.replaceChildren();
     filterBlock.hidden = true;
 
-    if (err && err.name === "AbortError") {
-      const message = controller.signal.reason === "timeout"
-        ? "Check cancelled — it took longer than a minute. Try a shorter list."
-        : "Check cancelled. Nothing was changed.";
-      setStatus(message, "error");
-      announce(message);
-    } else {
-      const reason = requestProblem(err);
-      setStatus(`Could not check your mods. ${reason} Try again in a moment.`, "error");
-      announce(`Could not check your mods. ${reason}`);
-    }
+    const message = controller.signal.aborted
+      ? "Check cancelled. Nothing was changed."
+      : "Could not check your mods. Try again in a moment.";
+    if (!controller.signal.aborted) console.error(err);
+    setStatus(message, "error");
+    announce(message);
   } finally {
-    clearTimeout(deadline);
     inFlight = null;
     hideLoading(focusAfter);
   }
@@ -915,8 +711,8 @@ outsideToggle.onchange = applyFilters;
 forceVersion.onchange = applyFilters;
 forceLoader.onchange = applyFilters;
 
-document.getElementById("export-md").onclick = () => exportMD(lastResults);
-document.getElementById("export-csv").onclick = () => exportCSV(lastResults);
+document.getElementById("export-md").onclick = () => download(toMarkdown(lastResults), "text/markdown", "md");
+document.getElementById("export-csv").onclick = () => download(toCSV(lastResults), "text/csv", "csv");
 
 // ---- Export helpers ----
 // A readable local timestamp: four exports in a row used to produce four epoch
@@ -937,56 +733,4 @@ function download(text, type, extension) {
   a.download = `mods-${stamp()}.${extension}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-function exportMD(results) {
-  if (!results.length) {
-    setStatus("Nothing to export yet — check a list of mods first.", "error");
-    return;
-  }
-  let md = "# Whaaaam\n\n";
-  results.forEach((mod) => {
-    md += `- **${mod.name || mod.url || "Unknown"}** (${mod.provider || "?"})\n`;
-    if (wasChecked(mod)) {
-      mod.versions.forEach(([v, l]) => {
-        md += `  - ${v} → ${normalizeLoader(l)}\n`;
-      });
-    } else {
-      md += `  - Could not be checked: ${mod.error || "no versions returned"}\n`;
-    }
-  });
-  download(md, "text/markdown", "md");
-}
-
-function csvCell(value) {
-  let v = String(value ?? "");
-  // Mod names come from third parties. A leading =, +, - or @ makes the cell a
-  // formula when the export is opened in Excel or Sheets.
-  if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
-  return `"${v.replace(/"/g, '""')}"`;
-}
-
-function exportCSV(results) {
-  if (!results.length) {
-    setStatus("Nothing to export yet — check a list of mods first.", "error");
-    return;
-  }
-  let csv = "Mod Name,Provider,Version,Loader,URL,Status\n";
-  results.forEach((mod) => {
-    const name = mod.name || mod.url || "Unknown";
-    if (wasChecked(mod)) {
-      mod.versions.forEach(([v, l]) => {
-        csv +=
-          [name, mod.provider || "?", v, normalizeLoader(l), mod.url || "", "ok"]
-            .map(csvCell)
-            .join(",") + "\n";
-      });
-    } else {
-      csv +=
-        [name, mod.provider || "?", "", "", mod.url || "", mod.error || "unchecked"]
-          .map(csvCell)
-          .join(",") + "\n";
-    }
-  });
-  download(csv, "text/csv", "csv");
 }

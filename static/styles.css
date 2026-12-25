@@ -381,6 +381,38 @@ h1 {
   border-color: var(--accent);
 }
 
+.input-note {
+  max-width: 46rem;
+  margin: 0;
+  font-size: var(--step--1);
+  text-wrap: pretty;
+  color: var(--subtext);
+}
+
+/* The arrow the shared summary style removes: nothing else says this opens. */
+#settings > summary::before {
+  content: "▸" / "";
+  width: 1.2em;
+}
+
+#settings[open] > summary::before {
+  content: "▾" / "";
+}
+
+#cf-key {
+  display: block;
+  box-sizing: border-box; /* inherit does not reach inside an open <details> */
+  width: min(100%, 46rem);
+  min-height: 44px;
+  margin-block: 0.4rem 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+
 .form-status {
   margin: 0;
   font-size: var(--step--1);
@@ -538,6 +570,11 @@ h1 {
   background: var(--scrim);
   backdrop-filter: blur(3px);
   color: var(--text);
+  /* Here, not under [open]: the layout has to hold while the dialog fades out. */
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
   opacity: 0;
   /* allow-discrete keeps the closing dialog displayed and in the top layer
      until the fade finishes. Where overlay is unsupported it simply closes. */
@@ -551,10 +588,6 @@ h1 {
    unconditional display:flex would leave the scrim up permanently. */
 #loading-overlay[open] {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 1.5rem;
   opacity: 1;
 }
 

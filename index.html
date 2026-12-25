@@ -2,24 +2,28 @@
 <html lang="en" data-theme="mocha">
   <head>
     <meta charset="UTF-8">
+    <!-- GitHub Pages cannot send headers, so the policy lives here. connect-src is
+         the whole list of places this page may talk to. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.modrinth.com https://api.curseforge.com; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Paste your CurseForge and Modrinth mod links. Whaaaam tells you which Minecraft version and loader your whole list has in common.">
     <meta name="author" content="Lord_ZuzurNC">
     <title>Whaaaam</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
-    <link rel="icon" type="image/x-icon" href="/static/favico.ico">
-    <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="static/favicon-32.png">
+    <link rel="icon" type="image/x-icon" href="static/favico.ico">
+    <link rel="apple-touch-icon" href="static/apple-touch-icon.png">
     <!-- Ahead of every stylesheet on purpose: a classic script blocks on any
          pending sheet before it runs, so placing this after the Google Fonts
          link would let a slow CDN delay the theme attribute and the first
          paint. It has no CSS dependency. -->
-    <script src="/static/theme-init.js"></script>
+    <script src="static/theme-init.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Subset to the wordmark's own glyphs (W, h, a, m). If the wordmark text
          ever changes, widen the text= parameter to match or it will not render. -->
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&text=Whaam&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="static/styles.css">
   </head>
   <body>
     <header>
@@ -57,6 +61,21 @@
           aria-describedby="form-status"
           placeholder="https://www.curseforge.com/minecraft/mc-mods/jei&#10;https://modrinth.com/mod/sodium"
         ></textarea>
+        <p class="input-note">
+          Loaders checked: Forge, Fabric, NeoForge and Quilt. Minecraft snapshots
+          and pre-releases are ignored.
+        </p>
+        <details id="settings">
+          <summary>CurseForge API key</summary>
+          <label for="cf-key">Your key</label>
+          <input id="cf-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="cf-key-note">
+          <p id="cf-key-note" class="input-note">
+            Only CurseForge mods need one; request it at
+            <a href="https://console.curseforge.com/" target="_blank" rel="noopener noreferrer">console.curseforge.com</a>.
+            It is saved in this browser and sent only to CurseForge. Empty the
+            field to remove it.
+          </p>
+        </details>
         <p id="form-status" class="form-status" hidden></p>
         <div class="input-actions">
           <button id="analyze-btn" type="button" class="btn btn-primary">Check compatibility</button>
@@ -123,12 +142,12 @@
       <div id="result-table"></div>
     </main>
 
-    <script src="/static/app.js"></script>
+    <script type="module" src="static/app.js"></script>
 
     <footer class="footer">
       <div class="footer-row">
         <div class="footer-col">
-          <img src="/static/logo-48.png" alt="" width="24" height="24" class="footer-icon">
+          <img src="static/logo-48.png" alt="" width="24" height="24" class="footer-icon">
         </div>
         <div class="footer-col">
           <p class="footer-info">
@@ -144,7 +163,7 @@
         <div class="footer-col">
           <div class="icons">
             <a href="https://github.com/Lord-ZuzurNC/Whaaaam" target="_blank" rel="noopener noreferrer">
-              <img src="/static/github.svg" alt="Whaaaam on GitHub" width="22" height="22" class="github-icon">
+              <img src="static/github.svg" alt="Whaaaam on GitHub" width="22" height="22" class="github-icon">
             </a>
           </div>
         </div>
