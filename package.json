@@ -1,0 +1,11 @@
+{
+  "name": "whaaaam",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node cli.js",
+    "test": "node --test"
+  }
+}

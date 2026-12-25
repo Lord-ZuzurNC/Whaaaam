@@ -15,7 +15,7 @@ Before creating a bug report, please check existing issues to avoid duplicates. 
 - **Use a clear and descriptive title**
 - **Describe the exact steps to reproduce the problem**
 - **Describe the behavior you observed and what you expected**
-- **Include your Python version and operating system**
+- **Include your browser, or your Node.js version for the command line**
 - **If applicable, include the mod URLs you were analyzing**
 
 Use our [bug report template](https://github.com/Lord-ZuzurNC/Whaaaam/issues/new?template=bug_report.yml) to get started.
@@ -43,28 +43,17 @@ Feature requests are welcome! Please use our [feature request template](https://
 git clone https://github.com/YOUR_USERNAME/Whaaaam.git
 cd Whaaaam
 
-# Create a virtual environment (recommended)
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Run the tests
+npm test
 
-# Install dependencies
-pip install -r requirements.txt
+# Run the page, then open http://localhost:8000
+python3 -m http.server
 
-# Run the web interface
-python web.py
-
-# Or run the CLI
-python main.py
+# Or run the command line
+node cli.js --help
 ```
 
 ## Coding Style
-
-### Python
-
-- Follow [PEP 8](https://pep8.org/) style guidelines
-- Use meaningful variable and function names
-- Add docstrings to functions and classes
-- Keep functions focused and reasonably sized
 
 ### JavaScript
 
@@ -76,7 +65,7 @@ python main.py
 
 - Use semantic HTML elements
 - Keep CSS organized and consistent with existing styles
-- Test in both light and dark modes
+- Test both themes
 
 ## Commit Guidelines
 
@@ -97,43 +86,30 @@ Update README with new installation steps
 
 ```bash
 Whaaaam/
-├── main.py              # CLI entry point
-├── web.py               # Flask web server
-├── providers/           # Mod platform providers
-│   ├── __init__.py
-│   ├── curseforge.py    # CurseForge API integration
-│   └── modrinth.py      # Modrinth API integration
-├── static/              # Static assets (JS, CSS, images)
-│   └── app.js           # Frontend JavaScript
-├── templates/           # HTML templates
-│   └── index.html       # Main web page
-└── cache/               # Local cache (auto-generated)
+├── index.html           # The page
+├── cli.js               # The command line
+├── core.test.js         # Tests
+└── static/
+    ├── core.js          # Links, API calls, verdict, exports (shared)
+    ├── app.js           # Page behaviour
+    ├── theme-init.js    # Sets the theme before first paint
+    └── styles.css       # Design system
 ```
 
 ## Adding a New Provider
 
 Want to add support for another mod platform? Here's how:
 
-1. Create a new file in `providers/` (e.g., `providers/newplatform.py`)
-2. Implement a function that takes a URL and returns mod data in this format:
+Everything happens in `static/core.js`:
 
- ```python
-   {
-       "name": "Mod Name",
-       "provider": "newplatform",
-       "id": "unique-id",
-       "slug": "mod-slug",
-       "versions": [
-           ["1.20.1", "Fabric"],
-           ["1.19.4", "Forge"],
-       ],
-       "url": "https://..."
-   }
-   ```
+1. Add the site to `HOSTS`, and its mod address pattern to `MOD_PATHS`
+2. Write a function that returns `{ id, slug, name, versions }`, where `versions`
+   comes from `sortedPairs(pairsOf(...))`
+3. Call it from `check()` in `checkUrls`
+4. Allow the API's address in `connect-src`, in `index.html`
+5. Add a test in `core.test.js`, then submit a pull request!
 
-1. Register your provider in `providers/__init__.py`
-2. Update the URL validation in `web.py` if needed
-3. Submit a pull request!
+The API must accept calls from a browser (CORS), since there is no server.
 
 ## Questions?
 
