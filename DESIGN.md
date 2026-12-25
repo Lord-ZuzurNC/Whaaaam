@@ -165,7 +165,7 @@ Four overlapping blocks, one per supported loader, with the part they all share 
 ### Hierarchy
 - **Verdict** (600, `clamp(1.05rem, 0.9rem + 0.9vw, 1.35rem)`, 1.35, tabular-nums, balanced): the compatibility answer. Larger than body, balanced so it never breaks to a one-word last line, and tabular so the `(8/10)` count doesn't shimmer between renders.
 - **Body** (400, 1rem, 1.55): table cells, placeholder copy, version lists. Reading blocks are capped at 48ch.
-- **Label** (600, 0.8125rem, 0.06em tracking, uppercase for table headings): field labels, filter labels, table headings, metadata, failure reasons.
+- **Label** (600, 0.8125rem, 0.06em tracking, uppercase for table headings): field labels, table headings, metadata, failure reasons.
 
 ### Named Rules
 
@@ -177,11 +177,12 @@ A single centred column, no grid. Two width tokens do the work: `{spacing.shell}
 
 `{spacing.gutter}` is `clamp(1rem, 4vw, 2rem)` — one fluid value used for page, header and footer padding, so their edges line up at every width.
 
-Vertical rhythm is loose: 2rem above the input block, 1.5rem between sections, 1rem between results elements. The page is short by design; density is not a goal.
+Vertical rhythm is loose on wide screens: 2rem above the input block, 1.5rem between sections, 1rem between results elements. On phones it halves, so the answer and its table fit in about one screen.
 
-**Responsive behaviour** uses two breakpoints, both content-driven rather than device-named:
+**Responsive behaviour** uses three breakpoints, all content-driven rather than device-named:
 - **900px** — the filter bar stops being a single justified row and stacks its filter group above its export group.
-- **640px** — the input actions go full-width.
+- **640px** — phones get a compact page: controls drop from 44px to 36px (`--control`), type and spacing tighten, and the table loses its minimum width. The textarea keeps 16px type, because iOS zooms in on anything smaller.
+- **350px** — the two filters, side by side until then, take a row each.
 
 The results table is always inside a horizontally scrollable, focusable region. It is never allowed to force the page itself to scroll sideways.
 
@@ -209,7 +210,7 @@ Borders are 1px everywhere. There is no thick accent bar, no coloured left rule 
 ## Components
 
 ### Buttons
-- **Shape:** 8px radius (`{rounded.md}`), 44px minimum height so every button is a legal touch target.
+- **Shape:** 8px radius (`{rounded.md}`), `--control` minimum height: 44px, 36px on phones.
 - **Primary:** accent fill, `{colors.on-accent}` label, 600 weight. Exactly one per screen — Check compatibility.
 - **Secondary:** Surface fill, Text label, 1px Border edge, 500 weight. Both exports.
 - **Hover:** primary shifts to `{colors.accent-hover}`; secondary keeps its fill and moves its border to the accent. Both are 0.2s.
@@ -222,7 +223,7 @@ Borders are 1px everywhere. There is no thick accent bar, no coloured left rule 
 - **Focus:** accent outline plus an accent border, so the field reads as active from both the ring and its own edge.
 - **Hint:** a `.label-hint` span inside the label, Subtext, normal weight, on its own line.
 - **Key field:** the CurseForge key sits behind the quiet button, in a 16rem field. Most lists never need it. Enter saves and closes.
-- **Selects:** 44px minimum height, 6px radius, Label-sized type.
+- **Selects:** no visible label: the default option names the filter ("All versions", "All loaders") and a visually hidden label serves screen readers. `--control` minimum height, 6px radius, Label-sized type.
 
 ### Cards / Containers
 - **Corner Style:** 8px radius.
@@ -259,8 +260,8 @@ There is none. The product is one screen, and adding a nav would imply there is 
 - **Do** check new foreground/background pairs against both palettes. Latte is the one that breaks — its accents are mid-lightness, so a colour that reads fine on Macchiato may fail there.
 - **Do** put status in words first and colour second.
 - **Do** use `{colors.border}` for anything interactive and `{colors.line}` for anything decorative. They exist as separate tokens because only one of them clears 3:1.
-- **Do** give every new control a 44px minimum touch target. The accent dots
-  are 18px inside a 36 by 44px label: two sit side by side in a narrow header.
+- **Do** size every new control with `--control` (44px, 36px on phones; WCAG 2.2
+  AA asks for 24px). The accent dots are 18px inside a 36px wide label: two sit side by side in a narrow header.
 - **Do** put the answer above its own substantiation: `#results` precedes
   `#filter-block`, and the filter bar stays `hidden` until there is a result.
 - **Do** mark the mods that fall outside the verdict's consensus in words

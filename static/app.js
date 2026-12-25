@@ -127,7 +127,7 @@ function hideLoading(focusTarget) {
 }
 
 function fillSelect(select, values, selected) {
-  select.replaceChildren(new Option("All", ""));
+  select.replaceChildren(select.options[0]); // "All versions" or "All loaders"
   values.forEach((v) => select.add(new Option(v, v, false, v === selected)));
 }
 
@@ -287,7 +287,7 @@ function renderTable(results) {
     const empty = document.createElement("p");
     empty.className = "table-empty";
     empty.textContent = isFiltered
-      ? 'No mods match this filter. Set it back to "All" to see every mod.'
+      ? "No mods match these filters. Clear them to see every mod."
       : "No mods to show.";
     tableEl.appendChild(empty);
     return { verdict, banner, shown: 0, checked: checked.length, forced };
