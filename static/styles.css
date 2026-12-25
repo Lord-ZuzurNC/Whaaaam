@@ -682,8 +682,8 @@ th {
 
 /* Rows for mods that could not be checked. They stay in the table and
    say why — they are never dropped from the list or the count. The mark is
-   a drawn icon, not text: a status hue is legal on a graphic (3:1, lowest is
-   3:1 is enough for a graphic) where it would fail as type. The words carry the state. */
+   a drawn icon, not text: a status hue is legal on a graphic (3:1
+   is enough) where it would fail as type. The words carry the state. */
 .row-unchecked .col-source {
   color: var(--bad);
 }
