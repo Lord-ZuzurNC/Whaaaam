@@ -23,26 +23,26 @@ Whaaaam takes a pasted list of CurseForge and Modrinth mod URLs and returns the 
 ## Operating Context
 
 - Input is a paste: one mod URL per line, CurseForge and Modrinth mixed freely.
-- Two interfaces ship today: web (`python web.py`, Flask, `localhost:5000`) and CLI (`python main.py`, tabulated output).
-- Version data is fetched per mod from each platform's API — 8 in parallel on the web path — and cached on disk for 24h under `cache/{provider}/{slug}_{id}/`. Clearing it is an operator action, `python main.py --clear-cache`; the web UI has no clear action, since it would let any visitor wipe the shared cache.
+- Two interfaces ship today: the page (`index.html`, static, published on GitHub Pages) and the command line (`node cli.js`). There is no server.
+- Version data is fetched by the user's own browser from each platform's API, 8 mods in parallel. Modrinth answers are kept in `sessionStorage` until the tab closes; CurseForge answers are never stored, because its API terms forbid it.
 - Results are filterable by MC version and by loader, and exportable as Markdown or CSV. Export is how a checked list leaves the tool and enters a server's own notes or install process.
-- `CF_API_KEY` is **needed only to check CurseForge mods** (decided by the user). Without it the app starts and Modrinth-only lists work; each CurseForge URL is reported as a mod that could not be checked, with the reason, and still counts toward the verdict.
+- A CurseForge API key is **needed only to check CurseForge mods**, and each user brings their own (decided by the user): a field on the page, `CF_API_KEY` for the command line. Without it Modrinth-only lists work; each CurseForge URL is reported as a mod that could not be checked, with the reason, and still counts toward the verdict.
 
 ## Capabilities and Constraints
 
 - Supported sources: CurseForge (`curseforge.com/minecraft/mc-mods/<slug>`) and Modrinth (`modrinth.com/mod/<slug>`). Anything else is rejected at validation.
-- Loader vocabulary: Forge, Fabric, NeoForge, Quilt.
+- Loader vocabulary: Forge, Fabric, NeoForge, Quilt. Any other loader is ignored.
+- Minecraft vocabulary: finished releases only. Snapshots, pre-releases and release candidates are ignored.
 - Per-URL error handling: an unknown or unreachable mod returns an `error` string carried alongside the successful results rather than failing the whole run.
-- No accounts, no persisted user data, no database — all state is the paste plus a local disposable cache. *Observed in code; not confirmed as a permanent product rule.*
-- Providers sit behind one registry (`providers/PROVIDERS`) with a uniform `get_mod_data(url)` contract; a new platform is a provider file plus URL detection. *Observed in code; not confirmed as a binding commitment.*
-- **CLI/web parity is a rule.** Confirmed by the user. Both interfaces check the same way, compute the same verdict from the same code (`compat.py`, `modlist.py`), filter without changing the verdict, and export the same Markdown and CSV including failed mods. A feature that lands in one interface is expected in the other.
+- No accounts, no database, no server: all state is the paste, plus what the user's own browser keeps.
+- **CLI/web parity is a rule.** Confirmed by the user. Both interfaces import `static/core.js` for checking, verdict and exports. A feature that lands in one interface is expected in the other.
 
 ## Brand Commitments
 
 - Name **Whaaaam**. Author Lord_ZuzurNC. MIT licensed.
 - **Catppuccin is binding.** The four palettes (Latte, Frappé, Macchiato, Mocha — Mocha default) are the only theme system to implement. Do not introduce a competing palette or a fifth theme identity.
 - **Press Start 2P is not fixed.** The current pixel wordmark font is replaceable; it carries no commitment.
-- **Undecided — canonical repository.** README clones from `codeberg.org/LordZNC/Whaaaam`; package.json and the in-app footer point at GitHub (`Lord-ZuzurNC/Whaaaam`, `3M-MinecraftModpackMatrix`). Do not present either as canonical in UI copy until this is settled.
+- **Canonical repository:** GitHub, `Lord-ZuzurNC/Whaaaam`.
 
 ## Evidence on Hand
 
@@ -55,7 +55,7 @@ Whaaaam takes a pasted list of CurseForge and Modrinth mod URLs and returns the 
 
 1. **The list is the unit.** Every answer is about the whole paste. Per-mod detail is available on demand, never the headline.
 2. **Partial agreement is information, not failure.** When the list doesn't converge, name the largest consensus and the count outside it instead of reporting "incompatible".
-3. **A re-check must be cheaper than the first check.** Admins run this repeatedly as their mod list churns; caching, filters, and the persistent paste box exist to make the second run nearly free.
+3. **A re-check must be cheaper than the first check.** Admins run this repeatedly as their mod list churns; the session cache, filters, and the persistent paste box exist to make the second run nearly free.
 4. **Answer first, substantiate below.** The verdict leads; version tables, filters, and exports support it underneath.
 5. **Never decide on a mod's behalf.** A mod that failed to fetch is reported as failed, never silently dropped from the intersection.
 

@@ -226,6 +226,7 @@ Borders are 1px everywhere. There is no thick accent bar, no coloured left rule 
 - **Style:** Surface fill, 1px Border edge, 8px radius, body type at 1.6 line-height. Always paired with a visible `<label>`; a placeholder is an example, never a label.
 - **Focus:** accent outline plus an accent border, so the field reads as active from both the ring and its own edge.
 - **Hint:** a `.label-hint` span inside the label, Subtext, normal weight, on its own line.
+- **Key field:** the CurseForge key sits in a closed `<details>` under the textarea, with a drawn arrow: most lists never need it, so it stays quiet.
 - **Selects:** 44px minimum height, 6px radius, Label-sized type.
 
 ### Cards / Containers

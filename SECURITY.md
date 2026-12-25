@@ -2,24 +2,23 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are currently being supported with security updates.
+Only the latest version on `main`, which is what the public page serves. The
+command line needs Node.js 22 or newer.
 
-| Python | Supported           |
-| ------ | ------------------- |
-| <=3.9  | :x: (not supported) |
-| 3.10   | :white_check_mark:  |
-| 3.11   | :white_check_mark:  |
-| 3.12   | :white_check_mark:  |
+## Where your data goes
 
-Only stable Flask 3.1.3+ are supported.
+Whaaaam has no server. The page runs in your browser and talks to two services
+only, enforced by the Content-Security-Policy in `index.html`: the Modrinth API
+and the CurseForge API. The wordmark font comes from Google Fonts.
 
-Flask CORS is no longer a dependency — the page and the API are the same origin,
-so the app ships without a CORS layer.
+- **CurseForge API key:** saved in the browser's `localStorage` if you enter one,
+  and sent only to CurseForge. `localStorage` is shared by every page on the same
+  `github.io` address, so on a shared computer empty the field when you are done.
+- **Modrinth answers:** kept in `sessionStorage` until you close the tab.
+- **CurseForge answers:** never stored, as its API terms require.
 
-Do only install pip packages that are explicitly described in the
-[requirements.txt](requirements.txt). Tooling that the application does not
-import belongs in [requirements-dev.txt](requirements-dev.txt) and should not be
-installed alongside a deployment.
+Never commit a key: `.env` is git-ignored, and a key in the page's source would
+be public.
 
 ## Reporting a Vulnerability
 

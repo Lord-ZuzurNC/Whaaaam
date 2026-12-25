@@ -32,5 +32,5 @@ body:
     id: env
     attributes:
       label: Environment
-      description: Whaaaam version, Python version, OS; browser and theme for web issues.
-      placeholder: v1.0.0, Python 3.12, Ubuntu 24.04, Firefox, Latte
+      description: Browser and theme for the page; Node.js version and OS for the command line.
+      placeholder: Firefox 146, Latte

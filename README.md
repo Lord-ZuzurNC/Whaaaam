@@ -15,98 +15,74 @@ Paste your CurseForge and Modrinth mod URLs, and see which Minecraft versions an
 - **Smart Filtering** - Filter results by Minecraft version or mod loader without changing the verdict
 - **Export Options** - Download your mod list as Markdown or CSV
 - **Four Themes** - The Catppuccin palettes: Latte, Frappé, Macchiato, Mocha
-- **Caching** - Version data is cached on disk for 24 hours, so a re-check is fast
+- **Nothing to Install, Nothing Sent to Us** - The page runs entirely in your browser; there is no Whaaaam server
 
 ## Quick Start
 
-### Prerequisites
+### Web page (recommended)
 
-- Git
-- Python 3.10 or newer, with `venv` and `pip`
+Open **<https://lord-zuzurnc.github.io/Whaaaam/>**, paste your mod URLs (one per
+line), and click **Check compatibility**. The verdict appears first; the per-mod
+table, filters and exports sit underneath it.
+
+Modrinth mods need nothing else. CurseForge has no access without a key, so to
+check CurseForge mods, request your own at
+[console.curseforge.com](https://console.curseforge.com/) and enter it under
+**CurseForge API key**. Without one, each CurseForge mod is listed as could not
+be checked, with the reason, and still counts in the verdict.
+
+To run the page from a copy of the repository, serve the folder with any static
+web server, for example `python3 -m http.server`, and open the address it prints.
+
+### Command line
+
+The command line gives the same answer as the page: same checking, same verdict,
+same wording. It needs [Node.js](https://nodejs.org/) 22 or newer and has no
+dependencies to install.
 
 ```bash
-apt install -y git python3 python3-venv python3-pip
-```
-
-### Installation
-
-```bash
-# Clone the repository
 git clone https://github.com/Lord-ZuzurNC/Whaaaam.git
 cd Whaaaam
 
-# Create a virtual environment and install the dependencies
-python3 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip
-pip install -r requirements.txt
-
-# Settings: then put your CurseForge API key in .env (leave it empty for
-# Modrinth-only lists)
-cp .env.example .env
-```
-
-- A CurseForge API key, if you check CurseForge mods — request one at [console.curseforge.com](https://console.curseforge.com/). Modrinth needs none.
-
-Without a key the app still runs: Modrinth mods check normally and each
-CurseForge URL is listed as could not be checked, with the reason — see
-[Configuration](#configuration).
-
-### Usage
-
-#### Web Interface (Recommended)
-
-```bash
-python web.py
-```
-
-Open your browser to `http://localhost:5000`, paste your mod URLs (one per line), and click **Check compatibility**. The verdict appears first; the per-mod table, filters and exports sit underneath it.
-
-`web.py` binds `127.0.0.1` and starts Flask's development server. Set `HOST` and
-`PORT` in `.env` (or the environment) to move it, but do not expose that server directly — it has no
-request-size or slow-client protection of its own.
-
-#### Command Line
-
-The CLI gives the same answer as the web UI — same checking, same verdict, same wording.
-
-```bash
 # URLs as arguments
-python main.py https://modrinth.com/mod/sodium https://www.curseforge.com/minecraft/mc-mods/jei
+node cli.js https://modrinth.com/mod/sodium https://modrinth.com/mod/fabric-api
 
 # from a file, or piped in
-python main.py --file mods.txt
-cat mods.txt | python main.py
+node cli.js --file mods.txt
+cat mods.txt | node cli.js
 
 # or paste interactively: run with no arguments, blank line to finish
-python main.py
+node cli.js
 ```
 
-| Option             | What it does                                       |
-| ------------------ | -------------------------------------------------- |
-| `-h`, `--help`     | show every option, exit codes and examples         |
-| `-f`, `--file`     | read URLs from a file, one per line                |
-| `--version 1.20.1` | only show table rows for that Minecraft version    |
-| `--loader fabric`  | only show table rows for that loader               |
-| `--show-versions`  | list every version instead of a count              |
-| `--export md\|csv` | write the results to a file (`--out -` for stdout) |
-| `--clear-cache`    | delete the cached version data and exit            |
+| Option                | What it does                                                          |
+| --------------------- | --------------------------------------------------------------------- |
+| `-h`, `--help`        | show every option and exit codes                                      |
+| `-f`, `--file`        | read URLs from a file, one per line                                   |
+| `--version 26.4`      | only show rows for that Minecraft version                             |
+| `--loader fabric`     | only show rows for that loader                                        |
+| `--force l\|v\|lv`    | make the loader (`l`) and/or version (`v`) filter narrow the verdict too |
+| `--show-versions`     | list every version instead of a count                                 |
+| `--export md\|csv`    | write the results to a file                                           |
+| `--out PATH`          | where to export, or `-` for stdout                                    |
 
-Filters narrow the table; they never change the verdict above it. Exit status, so
-it composes into scripts:
+Filters narrow the table; they never change the verdict above it unless you
+force them. Exit status, so it composes into scripts:
 
-| Status | Meaning                                                               |
-| ------ | --------------------------------------------------------------------- |
-| `0`    | the list shares a version (fully, or as a majority consensus)         |
-| `1`    | no URLs were given, or some mods were not fetched before the deadline |
-| `2`    | the list shares no version, or nothing could be checked               |
+| Status | Meaning                                                                         |
+| ------ | ------------------------------------------------------------------------------- |
+| `0`    | the list shares a version (fully, or as a majority consensus)                   |
+| `1`    | no URLs or a wrong option, or some mods were not fetched before the deadline    |
+| `2`    | the list shares no version, or nothing could be checked                         |
 
-Set `NO_COLOR` to turn off the coloured verdict.
+Two settings come from the environment or from a `.env` file next to `cli.js`
+(`cp .env.example .env`): `CF_API_KEY`, your CurseForge key, and `NO_COLOR`,
+which turns off the coloured verdict.
 
 ## How It Works
 
 1. **Paste URLs** - Add CurseForge or Modrinth mod page URLs
-2. **Check** - Whaaaam fetches version data from each platform's API, eight mods at a time
+2. **Check** - Your browser asks each platform's API for version data, eight mods at a time
 3. **Compare** - All mod versions are cross-referenced to find common compatibility
 4. **Results** - See which Minecraft versions and loaders work with ALL your mods.
    Mods that could not be fetched are listed with the reason and still counted, so
@@ -131,49 +107,25 @@ Most of your mods share: Fabric 1.20.1 (8/10)
 | CurseForge | `https://www.curseforge.com/minecraft/mc-mods/mod-name` |
 | Modrinth   | `https://modrinth.com/mod/mod-name`                     |
 
-Anything else is reported as "Not a CurseForge or Modrinth link" rather than fetched.
+Any page of a mod works, such as its files or gallery. Anything else is reported
+as "Not a CurseForge or Modrinth mod link" rather than fetched.
 
-## Deployment
+**Loaders:** Forge, Fabric, NeoForge and Quilt. Others (Paper, Datapack, Legacy
+Fabric…) are ignored.
 
-Every CurseForge mod checked spends your `CF_API_KEY`, and every check spends
-server time and upstream requests, so a reachable instance needs a limit in
-front of it. Run under a real WSGI server:
+**Minecraft versions:** finished releases only, such as 1.21.11 or 26.4.
+Snapshots, pre-releases and release candidates are ignored.
 
-```bash
-gunicorn -w 4 --threads 8 -b 127.0.0.1:5000 --timeout 60 web:app
-```
+## Your Data
 
-`--threads` matters: a check is long and I/O-bound, and with the default sync
-worker one slow request occupies a whole worker. With four sync workers, four
-requests were enough to make the service unavailable to everyone else.
+| What                | Where it is kept                          | Until                      |
+| ------------------- | ----------------------------------------- | -------------------------- |
+| Modrinth answers    | this tab (`sessionStorage`)               | you close the tab, or 24 h |
+| CurseForge answers  | nowhere: its API terms forbid storing them | -                          |
+| CurseForge API key  | this browser (`localStorage`)             | you empty the field        |
+| Theme               | this browser (`localStorage`)             | you clear site data        |
 
-Rate-limiting belongs at the reverse proxy, which is the only place that sees
-every worker's traffic. A working configuration is committed at
-[`deploy/nginx.conf`](deploy/nginx.conf) — it is a file rather than a snippet in
-this README because a limit described in prose enforces nothing. Set its
-`server_name` and point your ACME client at it for the TLS certificate.
-
-As committed, it allows each client address 10 checks a minute with a burst of
-5 and 8 open connections; loading the page itself is not limited. A client over
-the limit gets HTTP 429, which the page words as "Too many checks from your
-connection. Wait a moment, then check again." Tune `rate` in the file to taste.
-Without that proxy — running `web.py` or gunicorn directly — there is no
-per-caller limit at all.
-
-The app bounds a single request on its own: 256 KB of body, 200 URLs, and a 45
-second deadline after which unfinished mods come back as rows saying so. Those
-are per-request; only the proxy can cap requests per caller. Keep the proxy's
-`proxy_read_timeout` above the app's deadline so the app returns its own partial
-answer instead of the proxy cutting the connection.
-
-The response cache lives in `cache/` next to the code, is capped at 256 MB
-(`CACHE_MAX_BYTES`) and evicts oldest-first. Give it a bounded volume anyway so a
-full disk cannot take the host down with it. Clearing it is an operator action —
-the web page deliberately has no button for it, since any visitor could wipe it:
-
-```bash
-python main.py --clear-cache
-```
+The key is sent only to CurseForge. See [SECURITY.md](SECURITY.md).
 
 ## Theme System
 
@@ -200,43 +152,25 @@ The theme system is built with:
 
 To customize or extend themes, see the [Development](#development) section below.
 
-## Configuration
-
-### Environment Variables
-
-| Variable     | Description                                   | Default     |
-| ------------ | --------------------------------------------- | ----------- |
-| `CF_API_KEY` | CurseForge API key, for CurseForge mods only  | None        |
-| `HOST`       | address `python web.py` binds to              | `127.0.0.1` |
-| `PORT`       | port `python web.py` listens on               | `5000`      |
-| `NO_COLOR`   | any value turns off the CLI's coloured output | unset       |
-
-`CF_API_KEY` is read only when a CurseForge mod is checked, never at startup.
-Without it, a Modrinth-only list works normally and each CurseForge URL comes
-back as a row reading "This server has no CurseForge API key (CF_API_KEY), so
-CurseForge mods cannot be checked; Modrinth links still work" — counted in the verdict like any other mod
-that could not be checked, and no request is sent to CurseForge. Set it in your
-environment or in a `.env` file.
-
-All four can go in a `.env` file next to the code; `cp .env.example .env` gives
-you a commented starting point. A variable already set in the environment wins
-over `.env`. `.env` is git-ignored; keep it that way. `HOST` and `PORT` only
-apply to `python web.py` — under gunicorn, the `-b` flag decides.
-
 ## Development
 
 ### Tests
 
-Run both before committing. Neither makes a network request, and neither needs a
-real API key.
-
 ```bash
-python test_compat.py   # verdict logic, and CLI/web parity: runs static/app.js under Node
-python test_web.py      # the HTTP edge: input limits, host matching, error copy, headers, cache
+npm test
 ```
 
-`test_compat.py` needs `node` on your `PATH` for its parity half. CI runs both on
-Python 3.10, 3.12 and 3.13.
+The suite makes no network request and needs no API key. CI runs it on Node 22
+and 24.
+
+### Code
+
+- `static/core.js` - links, API calls, verdict and exports. The page and the
+  command line both import it, so they cannot disagree
+- `static/app.js` - the page: rendering, filters, theme
+- `cli.js` - the command line
+
+The page is published by GitHub Pages straight from `main`, with no build step.
 
 ### Frontend
 
@@ -265,7 +199,7 @@ documented in [DESIGN.md](DESIGN.md).
 - It handles localStorage persistence and URL parameter sync
 - Priority: URL param > localStorage > default ("mocha")
 
-**HTML** (`templates/index.html`):
+**HTML** (`index.html`):
 - Theme attribute on `<html data-theme="...">` — the only theme signal
 - Circular theme switcher as an ARIA `radiogroup` with roving tabindex
 - Keyboard navigation: arrow keys, Home and End
@@ -279,27 +213,7 @@ Mocha can fail there. The page has a single live region (`#sr-announce`), a
 
 ## Roadmap
 
-### Hosted version
-
-Today Whaaaam runs on your own machine. The next step is a public instance, so
-checking a mod list needs only a browser.
-
-**Trade-off.** Right now everything stays local: your mod list, the cache and your
-CurseForge key never leave your machine. On the hosted version the URLs you paste
-go to a server we run, which queries CurseForge and Modrinth for you. Self-hosting
-stays fully supported for anyone who would rather keep it local.
-
-Planned:
-
-- [ ] Public instance behind the committed [`deploy/nginx.conf`](deploy/nginx.conf)
-      rate limit, with TLS
-- [ ] Shared CurseForge key on the server, so visitors need no key of their own
-- [ ] Privacy note on the page: what is sent, what is logged (no mod lists), and
-      how long the version cache keeps data (24 hours)
-- [ ] Shareable result link that encodes the URL list in the link itself, not in
-      server storage
-- [ ] Container image, so that self-hosting and the hosted instance run the same
-      build
+- [ ] Shareable result link that encodes the URL list in the link itself
 
 ## Contributing
 
