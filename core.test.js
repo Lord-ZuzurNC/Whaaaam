@@ -309,7 +309,7 @@ test("every palette clears WCAG AA", () => {
   const palettes = [...css.matchAll(/(\[data-theme="\w+"\]|:root)\s*\{([^}]*)\}/g)]
     .map(([, name, body]) => [name, Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]))])
     .filter(([, tokens]) => tokens.bg && tokens.text);
-  assert.equal(palettes.length, 5, "4 themes and the :root fallback");
+  assert.equal(palettes.length, 2, "Latte and Macchiato");
   for (const [name, tokens] of palettes) {
     for (const [fg, bg, minimum] of CONTRAST) {
       const [dark, light] = [luminance(tokens[fg]), luminance(tokens[bg])].sort((a, b) => a - b);

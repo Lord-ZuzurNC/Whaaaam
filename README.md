@@ -14,7 +14,7 @@ Paste your CurseForge and Modrinth mod URLs, and see which Minecraft versions an
 - **Dual Interface** - Use via CLI or web browser; both give the same answer in the same words
 - **Smart Filtering** - Filter results by Minecraft version or mod loader without changing the verdict
 - **Export Options** - Download your mod list as Markdown or CSV
-- **Four Themes** - The Catppuccin palettes: Latte, Frappé, Macchiato, Mocha
+- **Light and Dark** - The Catppuccin palettes Latte and Macchiato
 - **Nothing to Install, Nothing Sent to Us** - The page runs entirely in your browser; there is no Whaaaam server
 
 ## Quick Start
@@ -127,30 +127,11 @@ Snapshots, pre-releases and release candidates are ignored.
 
 The key is sent only to CurseForge. See [SECURITY.md](SECURITY.md).
 
-## Theme System
+## Themes
 
-Whaaaam ships the four Catppuccin palettes; the switcher sits in the page header.
-
-- **Latte** - Light theme
-- **Frappé** - Muted dark theme
-- **Macchiato** - Darker theme
-- **Mocha** - Deepest dark theme (default)
-
-| Latte                                                    | Mocha                                                   |
-| -------------------------------------------------------- | ------------------------------------------------------- |
-| ![Whaaaam in the Latte theme](docs/screenshot_light.png) | ![Whaaaam in the Mocha theme](docs/screenshot_dark.png) |
-
-Your choice is saved in the browser and can be shared via URL (e.g., `?theme=latte`).
-
-### For Developers
-
-The theme system is built with:
-- **CSS custom properties** - one `[data-theme]` block per palette in `static/styles.css`
-- **Catppuccin Colors** - all 4 palettes, mapped to semantic roles rather than raw swatches
-- **ThemeManager API** - JavaScript module for programmatic theme control
-- **URL Parameters** - Share themes via `?theme=<name>` in the URL
-
-To customize or extend themes, see the [Development](#development) section below.
+Two Catppuccin palettes: Latte (light) and Macchiato (dark, the default). The
+button in the header switches between them. The choice is saved in the browser,
+and `?theme=latte` or `?theme=macchiato` in the address forces one.
 
 ## Development
 
@@ -180,35 +161,17 @@ no bundler and no CSS framework — edit the file and reload.
 The design system it implements (tokens, type scale, components, named rules) is
 documented in [DESIGN.md](DESIGN.md).
 
-### Theme System Architecture
+### Themes in the code
 
-**Tokens** (`static/styles.css`, section 1):
-- One `[data-theme="..."]` block per palette: latte, frappe, macchiato, mocha
-- Each defines the same 18 semantic properties — `--bg`, `--surface`, `--line`,
-  `--border`, `--text`, `--subtext`, `--accent`, `--on-accent`, the verdict
-  statuses, and so on
-- Components read tokens; they never hard-code a colour
-- A Mocha-valued `:root` fallback sits **above** the theme blocks, because
-  `:root` and `[data-theme="x"]` share specificity and source order decides
-
-**JavaScript**:
-- `static/theme-init.js` runs in `<head>` and sets the theme before first paint,
-  so a Latte user never sees a dark flash
-- `static/app.js` holds the `ThemeManager` module, with the public API
-  `setTheme(name)`, `getTheme()`, `initTheme()`
-- It handles localStorage persistence and URL parameter sync
-- Priority: URL param > localStorage > default ("mocha")
-
-**HTML** (`index.html`):
-- Theme attribute on `<html data-theme="...">` — the only theme signal
-- Circular theme switcher as an ARIA `radiogroup` with roving tabindex
-- Keyboard navigation: arrow keys, Home and End
+Each palette is one `[data-theme]` block of tokens in `static/styles.css`;
+components read the tokens and never hard-code a colour. `static/theme-init.js`
+sets the theme before first paint, and `static/app.js` handles the button.
 
 ### Accessibility
 
-Every foreground/background pair is verified against WCAG AA in all four palettes.
+Every foreground/background pair is verified against WCAG AA in both palettes.
 Latte is the strict one — its accents are mid-lightness, so a colour that passes on
-Mocha can fail there. The page has a single live region (`#sr-announce`), a
+Macchiato can fail there. The page has a single live region (`#sr-announce`), a
 `prefers-reduced-motion` path, and a `forced-colors` path.
 
 ## Roadmap
@@ -231,7 +194,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - [Mojang Studios](https://www.minecraft.net/) and [Microsoft](https://www.microsoft.com/) for Minecraft, the game all of this exists for.
 - [CurseForge](https://www.curseforge.com/) and [Modrinth](https://modrinth.com/) for hosting the mod libraries and for the API access that makes checking them possible.
-- [Catppuccin](https://catppuccin.com/) for the Latte, Frappé, Macchiato and Mocha palettes behind the four themes.
+- [Catppuccin](https://catppuccin.com/) for the Latte and Macchiato palettes.
 
 Whaaaam is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.
 

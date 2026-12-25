@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="mocha">
+<html lang="en" data-theme="macchiato">
   <head>
     <meta charset="UTF-8">
     <!-- GitHub Pages cannot send headers, so the policy lives here. connect-src is
@@ -28,21 +28,10 @@
   <body>
     <header>
       <h1>Whaaaam</h1>
-      <div class="theme-switcher" role="radiogroup" aria-label="Theme">
-        <div class="theme-option" data-theme="latte" role="radio" aria-label="Latte" aria-checked="false" tabindex="-1">
-          <div class="theme-circle"></div>
-        </div>
-        <div class="theme-option" data-theme="frappe" role="radio" aria-label="Frappé" aria-checked="false" tabindex="-1">
-          <div class="theme-circle"></div>
-        </div>
-        <div class="theme-option" data-theme="macchiato" role="radio" aria-label="Macchiato" aria-checked="false" tabindex="-1">
-          <div class="theme-circle"></div>
-        </div>
-        <div class="theme-option" data-theme="mocha" role="radio" aria-label="Mocha" aria-checked="true" tabindex="0">
-          <div class="theme-circle"></div>
-        </div>
-        <div class="theme-indicator"></div>
-      </div>
+      <button id="theme-toggle" type="button" class="icon-btn">
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"/></svg>
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+      </button>
     </header>
 
     <main>
@@ -65,33 +54,23 @@
           Loaders checked: Forge, Fabric, NeoForge and Quilt. Minecraft snapshots
           and pre-releases are ignored.
         </p>
-        <details id="settings">
-          <summary>CurseForge API key</summary>
-          <label for="cf-key">Your key</label>
-          <input id="cf-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="cf-key-note">
-          <p id="cf-key-note" class="input-note">
-            Only CurseForge mods need one; request it at
-            <a href="https://console.curseforge.com/" target="_blank" rel="noopener noreferrer">console.curseforge.com</a>.
-            It is saved in this browser and sent only to CurseForge. Empty the
-            field to remove it.
-          </p>
-        </details>
         <p id="form-status" class="form-status" hidden></p>
         <div class="input-actions">
           <button id="analyze-btn" type="button" class="btn btn-primary">Check compatibility</button>
+          <button id="cancel-check" type="button" class="btn" hidden>Cancel</button>
+          <button id="key-toggle" type="button" class="btn btn-quiet" aria-expanded="false" aria-controls="key-panel">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg>
+            <span>Add CurseForge key</span>
+          </button>
+          <div id="key-panel" class="key-panel" hidden>
+            <input id="cf-key" type="password" autocomplete="off" spellcheck="false" aria-label="CurseForge API key" aria-describedby="cf-key-note" placeholder="Paste your key, then Enter">
+            <p id="cf-key-note" class="input-note">
+              Kept in this browser, sent only to CurseForge.
+              <a href="https://console.curseforge.com/" target="_blank" rel="noopener noreferrer">Get a key</a>
+            </p>
+          </div>
         </div>
       </section>
-
-      <!-- A real <dialog>, opened with showModal(): the focus trap, Escape and
-           top layer come from the platform. The hand-rolled scrim let Tab walk
-           into the footer links behind an opaque overlay. The spinner and the
-           dots stay aria-hidden because their text is on a timer; #sr-announce
-           carries the state instead. -->
-      <dialog id="loading-overlay" aria-label="Checking mods">
-        <div class="spinner" aria-hidden="true"></div>
-        <div class="loading-text" aria-hidden="true"><span class="loading-label">Checking mods</span><span class="loading-dots"></span></div>
-        <button id="cancel-check" type="button" class="btn">Cancel</button>
-      </dialog>
 
       <!-- The single live region. Receives one message per state change, so a
            screen reader hears the verdict rather than the whole results table. -->
@@ -163,7 +142,7 @@
         <div class="footer-col">
           <div class="icons">
             <a href="https://github.com/Lord-ZuzurNC/Whaaaam" target="_blank" rel="noopener noreferrer">
-              <img src="static/github.svg" alt="Whaaaam on GitHub" width="22" height="22" class="github-icon">
+              <img src="static/github.svg" data-mark="github" alt="Whaaaam on GitHub" width="22" height="22" class="github-icon">
             </a>
           </div>
         </div>

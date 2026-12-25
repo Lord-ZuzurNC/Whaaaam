@@ -6,7 +6,7 @@
 
 - [ ] `npm test` passes
 - [ ] Checked a list mixing a working mod, an unreachable mod and a junk URL: failures show as rows and count in the verdict
-- [ ] UI change: checked all four themes (Latte, Frappé, Macchiato, Mocha) and 320px width
+- [ ] UI change: checked both themes (Latte, Macchiato) and 320px width
 
 ## Invariants
 

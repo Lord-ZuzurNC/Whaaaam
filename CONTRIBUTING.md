@@ -65,7 +65,7 @@ node cli.js --help
 
 - Use semantic HTML elements
 - Keep CSS organized and consistent with existing styles
-- Test all four themes
+- Test both themes
 
 ## Commit Guidelines
 

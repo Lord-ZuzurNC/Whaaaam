@@ -1,6 +1,6 @@
 /* ============================================================
    Whaaaam — application styles
-   Colour comes from the four Catppuccin palettes, selected by the
+   Colour comes from two Catppuccin palettes, selected by the
    [data-theme] attribute on <html>. Every value below is a token;
    no component hard-codes a colour.
    ============================================================ */
@@ -19,28 +19,27 @@
    Contrast for every pair below is verified against WCAG AA.
    ============================================================ */
 
-/* Fallback for a missing/invalid data-theme. It must stay ABOVE the theme
-   blocks: :root and [data-theme="..."] have the same specificity (0,1,0), so
-   whichever comes last would win. Values mirror Mocha, the default theme. */
-:root {
-  --bg: #1e1e2e;
-  --surface: #313244;
-  --line: #45475a;
-  --border: #7f849c;
-  --text: #cdd6f4;
-  --subtext: #a6adc8;
-  --accent: #89b4fa;
-  --accent-hover: #9ec2fb;
-  --on-accent: #1e1e2e;
-  --visited: #cba6f7;
-  --good: #a6e3a1;
-  --good-tint: #3d4b48;
-  --warn: #f9e2af;
-  --warn-tint: #575150;
-  --bad: #f38ba8;
-  --bad-tint: #7c4e64;
-  --scrim: rgba(30, 30, 46, 0.88);
-  --shadow: rgba(0, 0, 0, 0.4);
+/* The default, so it also covers a missing data-theme. It must stay above Latte:
+   :root and [data-theme] weigh the same, and the later one wins. */
+:root,
+[data-theme="macchiato"] {
+  --bg: #24273a;
+  --surface: #363a4f;
+  --line: #494d64;
+  --border: #8087a2;
+  --text: #cad3f5;
+  --subtext: #a5adcb;
+  --accent: #8aadf4;
+  --accent-hover: #9fbcf6;
+  --on-accent: #24273a;
+  --visited: #c6a0f6;
+  --good: #a6da95;
+  --good-tint: #3d494b;
+  --warn: #eed49f;
+  --warn-tint: #524f51;
+  --bad: #ed8796;
+  --bad-tint: #764e60;
+  --shadow: rgba(0, 0, 0, 0.36);
 }
 
 [data-theme="latte"] {
@@ -60,73 +59,7 @@
   --warn-tint: #eacfac;
   --bad: #d20f39;
   --bad-tint: #e8b8c6;
-  --scrim: rgba(239, 241, 245, 0.88);
   --shadow: rgba(76, 79, 105, 0.16);
-}
-
-[data-theme="frappe"] {
-  --bg: #303446;
-  --surface: #414559;
-  --line: #51576d;
-  --border: #949cbb;
-  --text: #c6d0f5;
-  /* Catppuccin Frappe subtext1, not subtext0: subtext0 (#a5adce) measures
-     4.26:1 on --surface, so table headings and metadata would miss AA. */
-  --subtext: #b5bfe2;
-  --accent: #8caaee;
-  --accent-hover: #a1b9f1;
-  --on-accent: #303446;
-  --visited: #cda4e8;
-  --good: #a6d189;
-  --good-tint: #3e474e;
-  --warn: #e5c890;
-  --warn-tint: #4f4d53;
-  --bad: #e78284;
-  --bad-tint: #704f5c;
-  --scrim: rgba(48, 52, 70, 0.88);
-  --shadow: rgba(0, 0, 0, 0.32);
-}
-
-[data-theme="macchiato"] {
-  --bg: #24273a;
-  --surface: #363a4f;
-  --line: #494d64;
-  --border: #8087a2;
-  --text: #cad3f5;
-  --subtext: #a5adcb;
-  --accent: #8aadf4;
-  --accent-hover: #9fbcf6;
-  --on-accent: #24273a;
-  --visited: #c6a0f6;
-  --good: #a6da95;
-  --good-tint: #3d494b;
-  --warn: #eed49f;
-  --warn-tint: #524f51;
-  --bad: #ed8796;
-  --bad-tint: #764e60;
-  --scrim: rgba(36, 39, 58, 0.88);
-  --shadow: rgba(0, 0, 0, 0.36);
-}
-
-[data-theme="mocha"] {
-  --bg: #1e1e2e;
-  --surface: #313244;
-  --line: #45475a;
-  --border: #7f849c;
-  --text: #cdd6f4;
-  --subtext: #a6adc8;
-  --accent: #89b4fa;
-  --accent-hover: #9ec2fb;
-  --on-accent: #1e1e2e;
-  --visited: #cba6f7;
-  --good: #a6e3a1;
-  --good-tint: #3d4b48;
-  --warn: #f9e2af;
-  --warn-tint: #575150;
-  --bad: #f38ba8;
-  --bad-tint: #7c4e64;
-  --scrim: rgba(30, 30, 46, 0.88);
-  --shadow: rgba(0, 0, 0, 0.4);
 }
 
 /* ============================================================
@@ -260,77 +193,40 @@ h1 {
   color: var(--accent);
 }
 
-/* ===== Theme switcher ===== */
-.theme-switcher {
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-btn {
   position: absolute;
   right: var(--gutter);
-  top: 50%;
-  transform: translateY(-50%);
-  /* The indicator is z-index:-1, which only paints above this element's own
-     background inside a stacking context. Above 640px `transform` created one
-     by accident; below it the transform is removed and the pill vanished behind
-     the background. `isolation` makes the context explicit at every width. */
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  background-color: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-}
-
-.theme-option {
-  position: relative;
-  width: 24px;
-  height: 24px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--subtext);
   cursor: pointer;
-  transition: transform 0.2s ease;
 }
 
-@media (hover: hover) {
-  .theme-option:hover {
-    transform: scale(1.15);
-  }
+.icon-btn:hover {
+  border-color: var(--border);
+  color: var(--text);
 }
 
-.theme-circle {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 2px solid var(--border);
-  transition: border-color 0.3s ease;
-}
-
-@media (hover: hover) {
-  .theme-option:hover .theme-circle {
-    border-color: var(--accent);
-  }
-}
-
-/* The checked swatch is marked by a ring, so the active theme is
-   readable without relying on the sliding pill alone. */
-.theme-option[aria-checked="true"] .theme-circle {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
-}
-
-.theme-option[data-theme="latte"] .theme-circle { background-color: #eff1f5; }
-.theme-option[data-theme="frappe"] .theme-circle { background-color: #303446; }
-.theme-option[data-theme="macchiato"] .theme-circle { background-color: #24273a; }
-.theme-option[data-theme="mocha"] .theme-circle { background-color: #1e1e2e; }
-
-.theme-indicator {
-  position: absolute;
-  top: calc(50% - 12px);
-  left: 8px;
-  width: 24px;
-  height: 24px;
-  background-color: var(--line);
-  border-radius: 50%;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: -1;
-  pointer-events: none;
+/* The icon shows where the button leads. */
+[data-theme="latte"] .icon-sun,
+[data-theme="macchiato"] .icon-moon {
+  display: none;
 }
 
 /* ============================================================
@@ -389,28 +285,28 @@ h1 {
   color: var(--subtext);
 }
 
-/* The arrow the shared summary style removes: nothing else says this opens. */
-#settings > summary::before {
-  content: "▸" / "";
-  width: 1.2em;
-}
-
-#settings[open] > summary::before {
-  content: "▾" / "";
+.key-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
 }
 
 #cf-key {
-  display: block;
-  box-sizing: border-box; /* inherit does not reach inside an open <details> */
-  width: min(100%, 46rem);
+  width: 16rem;
+  max-width: 100%;
   min-height: 44px;
-  margin-block: 0.4rem 0.6rem;
-  padding: 0.6rem 0.8rem;
+  padding: 0.4rem 0.7rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   font: inherit;
+  font-size: var(--step--1);
   background: var(--surface);
   color: var(--text);
+}
+
+#cf-key::placeholder {
+  color: var(--subtext);
 }
 
 .form-status {
@@ -437,6 +333,7 @@ h1 {
 
 .input-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
@@ -472,6 +369,18 @@ h1 {
   border-color: var(--accent-hover);
 }
 
+/* Optional, so it waits beside the action without competing with it. */
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.7rem;
+  border-color: transparent;
+  background: none;
+  font-size: var(--step--1);
+  color: var(--subtext);
+}
+
 .btn:disabled {
   opacity: 0.6;
   cursor: progress;
@@ -496,6 +405,11 @@ h1 {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* The exports stay side by side; the filters wrap instead. */
+.filters-right {
+  flex: none;
 }
 
 /* The exceptions are what the user came to find, so the control that isolates
@@ -548,95 +462,6 @@ h1 {
 }
 
 /* ============================================================
-   7. LOADING
-   ============================================================ */
-
-/* A <dialog> in the top layer. The scrim is the dialog's own full-viewport
-   background rather than ::backdrop, because custom properties did not inherit
-   into ::backdrop until recently and the palette has to reach it.
-   A modal dialog is width/height: fit-content with max-width/max-height caps
-   in the UA sheet; inset: 0 alone left a content-sized box in the top-left
-   corner, so every one of those is overridden. */
-#loading-overlay {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: var(--gutter);
-  border: 0;
-  background: var(--scrim);
-  backdrop-filter: blur(3px);
-  color: var(--text);
-  /* Here, not under [open]: the layout has to hold while the dialog fades out. */
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 1.5rem;
-  opacity: 0;
-  /* allow-discrete keeps the closing dialog displayed and in the top layer
-     until the fade finishes. Where overlay is unsupported it simply closes. */
-  transition:
-    opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    overlay 0.3s allow-discrete,
-    display 0.3s allow-discrete;
-}
-
-/* Scoped to [open]: the UA keeps a closed dialog display:none, and an
-   unconditional display:flex would leave the scrim up permanently. */
-#loading-overlay[open] {
-  display: flex;
-  opacity: 1;
-}
-
-@starting-style {
-  #loading-overlay[open] {
-    opacity: 0;
-  }
-}
-
-#loading-overlay::backdrop {
-  background: transparent;
-}
-
-/* The dots are taken out of flow at their static position, so they hang after
-   the last word: the phrase stays centred and does not shift on each tick,
-   including when it wraps on a narrow screen. */
-.loading-text {
-  position: relative;
-  font-size: var(--step-4);
-  font-weight: 700;
-  line-height: 1.15;
-  text-align: center;
-  text-wrap: balance;
-  font-variant-numeric: tabular-nums;
-}
-
-.loading-dots {
-  position: absolute;
-}
-
-/* The one control reachable while the scrim is up. */
-#cancel-check {
-  margin-top: 0.5rem;
-}
-
-.spinner {
-  width: 72px;
-  height: 72px;
-  border: 7px solid var(--line);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* ============================================================
    8. RESULTS
    ============================================================ */
 
@@ -648,6 +473,11 @@ h1 {
   gap: 1rem;
   width: min(100% - (2 * var(--gutter)), var(--shell));
   margin: 0 auto;
+}
+
+/* A new check is running: this is the previous list's answer. */
+main [inert] {
+  opacity: 0.45;
 }
 
 /* The verdict, then its controls close beneath it, then the table. */
@@ -837,21 +667,6 @@ details > summary {
 }
 
 @media (pointer: coarse) {
-  /* DESIGN.md: every control gets a 44px minimum target. The swatch stays 24px;
-     the hit area around it grows. */
-  .theme-option {
-    width: 44px;
-    height: 44px;
-  }
-
-  .theme-circle {
-    position: absolute;
-    inset: 0;
-    width: 24px;
-    height: 24px;
-    margin: auto;
-  }
-
   /* The whole field is the target, control and label together, so the 44px is
      real rather than 10px of dead span above a 24px box. */
   .outside-field,
@@ -870,13 +685,6 @@ details > summary {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-  }
-
-  /* The pill is positioned from the option's box, so it grows with it. */
-  .theme-indicator {
-    width: 44px;
-    height: 44px;
-    top: calc(50% - 22px);
   }
 
   details > summary {
@@ -965,7 +773,7 @@ details[open] > summary {
    ------------------------------------------------------------
    Two content-driven breakpoints:
      900px — the justified filter bar runs out of room
-     640px — the header's absolute switcher would hit the wordmark
+     640px — the actions stack and the table drops its minimum width
    ============================================================ */
 
 @media (max-width: 900px) {
@@ -1030,23 +838,6 @@ details[open] > summary {
     width: 40%;
   }
 
-  header {
-    flex-direction: column;
-    gap: 0.9rem;
-    padding-block: 1rem;
-  }
-
-  /* In flow below this width: absolutely positioned, the switcher overlaps
-     the wordmark on narrow viewports. Relative, not static — the sliding
-     indicator is absolutely positioned against the switcher, and `static`
-     sent it looking for the next positioned ancestor, off its swatch. */
-  .theme-switcher {
-    position: relative;
-    right: auto;
-    top: auto;
-    transform: none;
-  }
-
   .input-actions {
     flex-direction: column;
     align-items: stretch;
@@ -1061,38 +852,13 @@ details[open] > summary {
 
 /* ============================================================
    11. REDUCED MOTION
-   ------------------------------------------------------------
-   Fewer and gentler, not silent. The spinner keeps turning so
-   "still working" stays legible, but it steps instead of sweeping;
-   everything decorative resolves instantly.
    ============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
-  body {
-    transition: none;
-  }
-
-  .theme-option,
-  .theme-circle,
-  .btn,
-  .compatibility-summary {
-    transition-duration: 0.01ms;
-  }
-
-  .theme-option:hover {
-    transform: none;
-  }
-
-  .theme-indicator {
-    transition: none;
-  }
-
-  .spinner {
-    animation: spin 1.2s steps(8, end) infinite;
-  }
-
-  #loading-overlay {
-    transition-duration: 0.01ms;
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }
 

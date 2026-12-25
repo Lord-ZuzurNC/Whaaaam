@@ -1,212 +1,32 @@
 import { checkUrls, computeCompatibility, storageCache, toCSV, toMarkdown, wasChecked } from "./core.js";
 
-// The rendered theme is whatever [data-theme] says. Nothing else tracks it.
-function isDarkTheme() {
-  return document.documentElement.getAttribute("data-theme") !== "latte";
+// ---- Theme ----
+// theme-init.js has already set [data-theme] from ?theme=, then localStorage.
+const isDarkTheme = () => document.documentElement.dataset.theme !== "latte";
+const themeToggle = document.getElementById("theme-toggle");
+
+// The marks that ship as two files, one per theme.
+function showTheme() {
+  const dark = isDarkTheme();
+  themeToggle.setAttribute("aria-label", dark ? "Use the light theme" : "Use the dark theme");
+  document.querySelectorAll("img[data-mark]").forEach((img) => {
+    img.src = `static/${img.dataset.mark}${dark ? "_dark" : ""}.svg`;
+  });
 }
 
-// ---- Theme Management Module ----
-const ThemeManager = (() => {
-  const VALID_THEMES = ["latte", "frappe", "macchiato", "mocha"];
-  const DEFAULT_THEME = "mocha";
-  const STORAGE_KEY = "theme";
-
-  let currentThemeIndex = 0;
-  let themeSwitcher = null;
-  let themeOptions = null;
-  let themeIndicator = null;
-
-  // Check if localStorage is available
-  function isLocalStorageAvailable() {
-    try {
-      const test = "__localStorage_test__";
-      localStorage.setItem(test, test);
-      localStorage.removeItem(test);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // Validate theme name
-  function isValidTheme(themeName) {
-    return VALID_THEMES.includes(themeName);
-  }
-
-  // Get theme from URL parameter
-  function getThemeFromURL() {
-    const params = new URLSearchParams(window.location.search);
-    const urlTheme = params.get("theme");
-    return isValidTheme(urlTheme) ? urlTheme : null;
-  }
-
-  // Update URL parameter without page reload
-  function updateURLParameter(themeName) {
-    const url = new URL(window.location);
-    url.searchParams.set("theme", themeName);
-    window.history.replaceState({}, "", url);
-  }
-
-  // Get current theme from URL > localStorage > default
-  function getTheme() {
-    // URL parameter takes precedence
-    const urlTheme = getThemeFromURL();
-    if (urlTheme) {
-      return urlTheme;
-    }
-
-    // Fall back to localStorage
-    if (!isLocalStorageAvailable()) {
-      return DEFAULT_THEME;
-    }
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return isValidTheme(saved) ? saved : DEFAULT_THEME;
-  }
-
-  // Set theme and update UI
-  function setTheme(themeName) {
-    // Validate theme name
-    if (!isValidTheme(themeName)) {
-      console.warn(`Invalid theme "${themeName}". Falling back to "${DEFAULT_THEME}".`);
-      themeName = DEFAULT_THEME;
-    }
-
-    // Update DOM
-    document.documentElement.setAttribute("data-theme", themeName);
-
-    // Persist to localStorage if available
-    if (isLocalStorageAvailable()) {
-      localStorage.setItem(STORAGE_KEY, themeName);
-    }
-
-    // Update URL parameter without page reload
-    updateURLParameter(themeName);
-
-    // Update UI elements if initialized
-    if (themeOptions && themeIndicator) {
-      updateUIState(themeName);
-    }
-
-    // Update dynamic elements
-    updateThemedImages();
-  }
-
-  // Update UI state (active states and indicator position)
-  function updateUIState(themeName) {
-    themeOptions.forEach((option, index) => {
-      const isActive = option.dataset.theme === themeName;
-      option.setAttribute("aria-checked", isActive);
-      // Roving tabindex: only the checked radio is tabbable, which is what lets
-      // the focus ring land on a swatch instead of on the group.
-      option.tabIndex = isActive ? 0 : -1;
-      if (isActive) {
-        currentThemeIndex = index;
-      }
-    });
-    updateIndicatorPosition();
-  }
-
-  // Move the sliding indicator
-  function updateIndicatorPosition() {
-    if (!themeSwitcher || !themeIndicator || !themeOptions[currentThemeIndex]) {
-      return;
-    }
-    const activeOption = themeOptions[currentThemeIndex];
-    const containerRect = themeSwitcher.getBoundingClientRect();
-    const optionRect = activeOption.getBoundingClientRect();
-    const offsetX = optionRect.left - containerRect.left;
-    themeIndicator.style.transform = `translateX(${offsetX}px)`;
-  }
-
-  // Swap the marks that ship as two files. Done here rather than with the CSS
-  // `content:` trick, which Firefox does not apply to <img>.
-  function updateThemedImages() {
-    const dark = isDarkTheme();
-    document.querySelectorAll(".provider-logo").forEach((img) => {
-      if (img.alt === "CurseForge") {
-        img.src = dark ? "static/cf_dark.svg" : "static/cf.svg";
-      } else if (img.alt === "Modrinth") {
-        img.src = dark ? "static/mr_dark.svg" : "static/mr.svg";
-      }
-    });
-    document.querySelectorAll(".github-icon").forEach((img) => {
-      img.src = dark ? "static/github_dark.svg" : "static/github.svg";
-    });
-  }
-
-  // Initialize theme system and event listeners
-  function initTheme() {
-    // Get DOM elements
-    themeSwitcher = document.querySelector(".theme-switcher");
-    themeOptions = document.querySelectorAll(".theme-option");
-    themeIndicator = document.querySelector(".theme-indicator");
-
-    // Apply saved or default theme
-    const savedTheme = getTheme();
-    setTheme(savedTheme);
-
-    // Setup event listeners only if elements exist
-    if (!themeSwitcher || !themeOptions.length || !themeIndicator) {
-      console.warn("Theme switcher elements not found. Theme switching disabled.");
-      return;
-    }
-
-    // Click handlers
-    themeOptions.forEach((option) => {
-      option.addEventListener("click", () => {
-        const theme = option.dataset.theme;
-        if (theme) {
-          setTheme(theme);
-        }
-      });
-    });
-
-    // Keyboard navigation
-    themeSwitcher.addEventListener("keydown", (e) => {
-      let next = null;
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        next = (currentThemeIndex + 1) % VALID_THEMES.length;
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        next = (currentThemeIndex - 1 + VALID_THEMES.length) % VALID_THEMES.length;
-      } else if (e.key === "Home") {
-        next = 0;
-      } else if (e.key === "End") {
-        next = VALID_THEMES.length - 1;
-      }
-      if (next === null) return;
-      e.preventDefault();
-      currentThemeIndex = next;
-      setTheme(VALID_THEMES[currentThemeIndex]);
-      themeOptions[currentThemeIndex].focus();
-    });
-
-    // Update indicator on window resize. Coalesced into one frame so a drag
-    // resize does not read layout on every event.
-    let resizeFrame = null;
-    window.addEventListener("resize", () => {
-      if (resizeFrame) return;
-      resizeFrame = requestAnimationFrame(() => {
-        resizeFrame = null;
-        updateIndicatorPosition();
-      });
-    });
-  }
-
-  // Public API
-  return {
-    setTheme,
-    getTheme,
-    initTheme,
-  };
-})();
-
-// Initialize theme on DOM load
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", ThemeManager.initTheme);
-} else {
-  // DOM already loaded
-  ThemeManager.initTheme();
-}
+themeToggle.onclick = () => {
+  const theme = isDarkTheme() ? "latte" : "macchiato";
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("theme", theme);
+  } catch { /* blocked storage: the choice lasts until the page closes */ }
+  // A shared ?theme= link would undo the choice on the next reload.
+  const url = new URL(location);
+  url.searchParams.delete("theme");
+  history.replaceState({}, "", url);
+  showTheme();
+};
+showTheme();
 
 // ---- Status line (validation + request failures) ----
 const statusEl = document.getElementById("form-status");
@@ -253,8 +73,7 @@ function renderCompatibilityBanner(container, compatibility) {
   return div;
 }
 
-// ---- Loading overlay ----
-const loadingOverlay = document.getElementById("loading-overlay");
+// ---- Page parts and progress ----
 const cancelBtn = document.getElementById("cancel-check");
 const resultsEl = document.getElementById("results");
 const filterBlock = document.getElementById("filter-block");
@@ -269,46 +88,33 @@ const forceLoader = document.getElementById("force-loader");
 // How many URLs the user actually submitted, so a silent dedupe can be explained.
 let submittedCount = 0;
 const analyzeBtn = document.getElementById("analyze-btn");
-let loadingInterval;
-
 let heartbeat = null;
 
+// The old answer stays visible but faded and out of reach: it belongs to the
+// previous list, and a check is usually too short to be worth covering the page.
+function setBusy(busy) {
+  analyzeBtn.disabled = busy;
+  cancelBtn.hidden = !busy;
+  [resultsEl, filterBlock, tableEl].forEach((el) => { el.inert = busy; });
+}
+
 function showLoading(count) {
-  // showModal() supplies the focus trap, the Escape handling and the top layer
-  // that a hand-rolled scrim never had: Tab used to walk into the footer links
-  // behind an opaque overlay, and filters stayed operable against stale results.
-  loadingOverlay.showModal();
-  analyzeBtn.disabled = true;
   const noun = count === 1 ? "mod" : "mods";
+  setBusy(true);
+  analyzeBtn.textContent = `Checking ${count} ${noun}…`;
+  cancelBtn.focus(); // the button that had focus is now disabled
   announce(`Checking ${count} ${noun}…`);
-
-  // How many is the one reassuring fact during the wait, so it is on screen and
-  // not only in the live region.
-  loadingOverlay.querySelector(".loading-label").textContent = `Checking ${count} ${noun}`;
-  const loadingDots = loadingOverlay.querySelector(".loading-dots");
-  loadingDots.textContent = "";
-  let dots = 0;
-  loadingInterval = setInterval(() => {
-    dots = (dots + 1) % 4;
-    loadingDots.textContent = ".".repeat(dots);
-  }, 500);
-
-  // The dots are aria-hidden because their text is on a timer, which left a
-  // screen reader with silence for the whole check. One heartbeat, not a stream.
   heartbeat = setInterval(() => announce(`Still checking your ${noun}…`), 20000);
 }
 
 function hideLoading(focusTarget) {
-  if (loadingOverlay.open) loadingOverlay.close();
-  analyzeBtn.disabled = false;
-  // The answer earns focus, not the button that asked for it: focusing the
-  // verdict scrolls it into view and reads it out, which is what a user who
-  // just waited actually wants. Falls back to the button when there is no answer.
-  (focusTarget || analyzeBtn).focus();
-  clearInterval(loadingInterval);
   clearInterval(heartbeat);
-  loadingInterval = null;
-  heartbeat = null;
+  setBusy(false);
+  analyzeBtn.textContent = "Check compatibility";
+  // The answer earns focus, not the button that asked for it: focusing the
+  // verdict scrolls it into view and reads it out. Falls back to the button
+  // when there is no answer.
+  (focusTarget || analyzeBtn).focus();
 }
 
 function fillSelect(select, values, selected) {
@@ -506,6 +312,7 @@ function renderTable(results) {
       img.width = 20;
       img.height = 20;
       const cf = mod.provider === "curseforge";
+      img.dataset.mark = cf ? "cf" : "mr";
       img.src = `static/${cf ? "cf" : "mr"}${isDark ? "_dark" : ""}.svg`;
       img.alt = cf ? "CurseForge" : "Modrinth";
       providerCell.appendChild(img);
@@ -612,18 +419,44 @@ try {
 // ---- CurseForge key ----
 const KEY_STORAGE = "curseforge-key";
 const keyField = document.getElementById("cf-key");
+const keyToggle = document.getElementById("key-toggle");
+const keyPanel = document.getElementById("key-panel");
+
+function showKeyPanel(open) {
+  keyPanel.hidden = !open;
+  keyToggle.setAttribute("aria-expanded", open);
+  keyToggle.querySelector("span").textContent =
+    keyField.value.trim() ? "CurseForge key added" : "Add CurseForge key";
+}
+
 try {
   keyField.value = localStorage.getItem(KEY_STORAGE) ?? "";
 } catch {
   // Blocked storage: the key works until the page is closed.
 }
-keyField.addEventListener("change", () => {
+showKeyPanel(false);
+
+keyToggle.onclick = () => {
+  showKeyPanel(keyPanel.hidden);
+  if (!keyPanel.hidden) keyField.focus();
+};
+keyField.onchange = () => {
   const key = keyField.value.trim();
   try {
     if (key) localStorage.setItem(KEY_STORAGE, key);
     else localStorage.removeItem(KEY_STORAGE);
   } catch { /* as above */ }
-});
+  showKeyPanel(!keyPanel.hidden);
+};
+// Enter saves (it fires change first), Escape just closes.
+keyPanel.onkeydown = (event) => {
+  if (event.key !== "Enter" && event.key !== "Escape") return;
+  if (event.target !== keyField) return;
+  event.preventDefault(); // or the same Enter would press the button again
+  keyField.blur();
+  showKeyPanel(false);
+  keyToggle.focus();
+};
 
 function cancelCheck() {
   if (inFlight) inFlight.abort();
@@ -631,12 +464,8 @@ function cancelCheck() {
 
 cancelBtn.onclick = cancelCheck;
 
-// Escape fires the dialog's own cancel event. Abort the request rather than
-// letting the dialog close out from under an in-flight check; the finally
-// branch closes it once the abort lands.
-loadingOverlay.addEventListener("cancel", (event) => {
-  event.preventDefault();
-  cancelCheck();
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") cancelCheck();
 });
 
 const urlsField = document.getElementById("mod-urls");
