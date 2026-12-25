@@ -94,15 +94,15 @@
       <section id="filter-block" class="filters-block" aria-labelledby="filter-heading" hidden>
         <h2 id="filter-heading" class="visually-hidden">Filter and export</h2>
         <div class="filters-left">
-          <label for="filter-version">Version</label>
-          <select id="filter-version"><option value="">All</option></select>
+          <label for="filter-version" class="visually-hidden">Version</label>
+          <select id="filter-version"><option value="">All versions</option></select>
           <!-- Force makes that filter narrow the verdict too, not only the table. -->
           <span class="check-field">
             <input type="checkbox" id="force-version">
             <label for="force-version">Force<span class="visually-hidden"> the verdict to this version</span></label>
           </span>
-          <label for="filter-loader">Loader</label>
-          <select id="filter-loader"><option value="">All</option></select>
+          <label for="filter-loader" class="visually-hidden">Loader</label>
+          <select id="filter-loader"><option value="">All loaders</option></select>
           <span class="check-field">
             <input type="checkbox" id="force-loader">
             <label for="force-loader">Force<span class="visually-hidden"> the verdict to this loader</span></label>

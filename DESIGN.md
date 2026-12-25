@@ -165,7 +165,7 @@ Four overlapping blocks, one per supported loader, with the part they all share 
 ### Hierarchy
 - **Verdict** (600, `clamp(1.05rem, 0.9rem + 0.9vw, 1.35rem)`, 1.35, tabular-nums, balanced): the compatibility answer. Larger than body, balanced so it never breaks to a one-word last line, and tabular so the `(8/10)` count doesn't shimmer between renders.
 - **Body** (400, 1rem, 1.55): table cells, placeholder copy, version lists. Reading blocks are capped at 48ch.
-- **Label** (600, 0.8125rem, 0.06em tracking, uppercase for table headings): field labels, filter labels, table headings, metadata, failure reasons.
+- **Label** (600, 0.8125rem, 0.06em tracking, uppercase for table headings): field labels, table headings, metadata, failure reasons.
 
 ### Named Rules
 
@@ -179,9 +179,10 @@ A single centred column, no grid. Two width tokens do the work: `{spacing.shell}
 
 Vertical rhythm is loose on wide screens: 2rem above the input block, 1.5rem between sections, 1rem between results elements. On phones it halves, so the answer and its table fit in about one screen.
 
-**Responsive behaviour** uses two breakpoints, both content-driven rather than device-named:
+**Responsive behaviour** uses three breakpoints, all content-driven rather than device-named:
 - **900px** — the filter bar stops being a single justified row and stacks its filter group above its export group.
 - **640px** — phones get a compact page: controls drop from 44px to 36px (`--control`), type and spacing tighten, and the table loses its minimum width. The textarea keeps 16px type, because iOS zooms in on anything smaller.
+- **350px** — the two filters, side by side until then, take a row each.
 
 The results table is always inside a horizontally scrollable, focusable region. It is never allowed to force the page itself to scroll sideways.
 
@@ -222,7 +223,7 @@ Borders are 1px everywhere. There is no thick accent bar, no coloured left rule 
 - **Focus:** accent outline plus an accent border, so the field reads as active from both the ring and its own edge.
 - **Hint:** a `.label-hint` span inside the label, Subtext, normal weight, on its own line.
 - **Key field:** the CurseForge key sits behind the quiet button, in a 16rem field. Most lists never need it. Enter saves and closes.
-- **Selects:** `--control` minimum height, 6px radius, Label-sized type.
+- **Selects:** no visible label: the default option names the filter ("All versions", "All loaders") and a visually hidden label serves screen readers. `--control` minimum height, 6px radius, Label-sized type.
 
 ### Cards / Containers
 - **Corner Style:** 8px radius.

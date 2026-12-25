@@ -797,10 +797,11 @@ details[open] > summary {
 /* ============================================================
    10. RESPONSIVE
    ------------------------------------------------------------
-   Two content-driven breakpoints:
+   Three content-driven breakpoints:
      900px — the justified filter bar runs out of room
      640px — phones: smaller controls, tighter spacing, and the table drops
              its minimum width
+     350px — the two filters no longer fit side by side
    ============================================================ */
 
 @media (max-width: 900px) {
@@ -810,18 +811,16 @@ details[open] > summary {
     gap: 0.75rem;
   }
 
-  /* A label | select | Force grid keeps each label bound to its own select.
-     Letting the selects flex instead pushed "Loader" onto the first row, away
-     from its control. */
+  /* A select | Force | select | Force grid keeps each box beside its own select. */
   .outside-field {
     grid-column: 1 / -1;
   }
 
   .filters-left {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto 1fr auto;
     align-items: center;
-    gap: 0.5rem 0.75rem;
+    gap: 0.5rem;
   }
 
   .filters-left select {
@@ -891,16 +890,17 @@ details[open] > summary {
   }
 
   .input-actions {
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
 
   .btn {
-    padding: 0.35rem 0.8rem;
+    padding: 0.35rem 0.6rem;
     font-size: 0.875rem;
   }
 
   .btn-quiet {
-    padding-inline: 0.5rem;
+    gap: 0.35rem;
+    padding-inline: 0.35rem;
     font-size: var(--step--1);
   }
 
@@ -913,12 +913,18 @@ details[open] > summary {
     margin-bottom: 0.75rem;
   }
 
+  /* "All versions" is the longer of the two. */
   .filters-left {
-    row-gap: 0.4rem;
+    grid-template-columns: 1.07fr auto 1fr auto;
+    gap: 0.4rem;
   }
 
   .filters-left select {
-    padding-block: 0.25rem;
+    padding: 0.25rem 0 0.25rem 0.2rem;
+  }
+
+  .check-field {
+    gap: 0.25rem;
   }
 
   .outside-field input,
@@ -978,6 +984,13 @@ details[open] > summary {
 
   .footer {
     padding-block: 0.15rem;
+  }
+}
+
+/* Too narrow for both filters side by side. */
+@media (max-width: 350px) {
+  .filters-left {
+    grid-template-columns: 1fr auto;
   }
 }
 
