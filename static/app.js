@@ -449,7 +449,9 @@ keyToggle.onclick = () => {
   showKeyPanel(keyPanel.hidden);
   if (!keyPanel.hidden) keyField.focus();
 };
-keyField.onchange = () => {
+// Saved on every edit: emptying the field must remove the key at once, even if
+// the page is closed right after.
+keyField.oninput = () => {
   const key = keyField.value.trim();
   try {
     if (key) localStorage.setItem(KEY_STORAGE, key);
@@ -457,12 +459,17 @@ keyField.onchange = () => {
   } catch { /* as above */ }
   showKeyPanel(!keyPanel.hidden);
 };
-// Enter saves (it fires change first), Escape just closes.
+// Another tab saved or removed the key. A null event.key means all was cleared.
+window.addEventListener("storage", (event) => {
+  if (event.key !== KEY_STORAGE && event.key !== null) return;
+  keyField.value = event.newValue ?? "";
+  showKeyPanel(!keyPanel.hidden);
+});
+// Enter and Escape both just close: the field is already saved.
 keyPanel.onkeydown = (event) => {
   if (event.key !== "Enter" && event.key !== "Escape") return;
   if (event.target !== keyField) return;
   event.preventDefault(); // or the same Enter would press the button again
-  keyField.blur();
   showKeyPanel(false);
   keyToggle.focus();
 };

@@ -47,7 +47,7 @@ cd Whaaaam
 npm test
 
 # Run the page, then open http://localhost:8000
-python3 -m http.server
+python3 -m http.server --bind 127.0.0.1
 
 # Or run the command line
 node cli.js --help

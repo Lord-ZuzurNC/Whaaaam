@@ -27,6 +27,10 @@ export function isReleaseVersion(version) {
   return /^\d+(\.\d+)+$/.test(version);
 }
 
+// Names and rejected links come from third parties: a terminal would obey their
+// control characters, and a newline would forge a row.
+const plain = (text) => String(text).replace(/\p{Cc}+/gu, " ");
+
 const byVersion = (a, b) => a.localeCompare(b, "en", { numeric: true });
 
 function sortedPairs(pairs) {
@@ -36,24 +40,24 @@ function sortedPairs(pairs) {
 
 // ---- Links ----
 
-const HOSTS = {
-  "curseforge.com": "curseforge",
-  "www.curseforge.com": "curseforge",
-  "modrinth.com": "modrinth",
-  "www.modrinth.com": "modrinth",
-};
+const HOSTS = new Map([
+  ["curseforge.com", "curseforge"],
+  ["www.curseforge.com", "curseforge"],
+  ["modrinth.com", "modrinth"],
+  ["www.modrinth.com", "modrinth"],
+]);
 
 // Where the slug sits in each site's path. Anything after it (/files,
 // /gallery, /version/…) is a page of the same mod.
 const MOD_PATHS = {
-  curseforge: /^\/minecraft\/[^/]+\/([^/]+)/,
+  curseforge: /^\/minecraft\/[\w-]+\/([^/]+)/,
   modrinth: /^\/(?:mod|mods|project|plugin|datapack|modpack|shader|resourcepack)\/([^/]+)/,
 };
 
 const SLUG = /^[\w!@$()`.+,"'-]+$/;
 
 // null for a foreign link, slug: null for a page of the site that is not a mod.
-// `url` is rebuilt, so nothing decorative in the paste reaches a link or export.
+// With a slug, `url` is rebuilt without the paste's decoration; else it is the paste.
 export function parseModUrl(text) {
   let url, slug;
   try {
@@ -61,7 +65,7 @@ export function parseModUrl(text) {
   } catch {
     return null;
   }
-  const provider = /^https?:$/.test(url.protocol) && HOSTS[url.hostname];
+  const provider = /^https?:$/.test(url.protocol) && HOSTS.get(url.hostname);
   if (!provider) return null;
   const match = url.pathname.match(MOD_PATHS[provider]);
   try {
@@ -117,23 +121,24 @@ async function getJSON(service, url, { signal, ...init }) {
 
 const MODRINTH = "https://api.modrinth.com/v2";
 
-// Names and ids for the whole list at once, keyed by slug and by id because a
-// link may carry either. Modrinth allows 300 requests a minute.
+// Looks up the whole list at once and returns a finder, because a link may carry
+// a slug or an id. Ids are case-sensitive and win: another project's slug may
+// spell the same letters. Modrinth allows 300 requests a minute.
 async function modrinthProjects(slugs, signal) {
-  const found = new Map();
+  const byId = new Map(), bySlug = new Map();
   for (let i = 0; i < slugs.length; i += 100) {
     const ids = encodeURIComponent(JSON.stringify(slugs.slice(i, i + 100)));
     for (const project of await getJSON("Modrinth", `${MODRINTH}/projects?ids=${ids}`, { signal })) {
-      found.set(project.slug.toLowerCase(), project);
-      found.set(project.id.toLowerCase(), project);
+      byId.set(project.id, project);
+      if (project.slug) bySlug.set(project.slug.toLowerCase(), project);
     }
   }
-  return found;
+  return (link) => byId.get(link) ?? bySlug.get(link.toLowerCase());
 }
 
 async function checkModrinth(project, signal) {
   const versions = await getJSON(
-    "Modrinth", `${MODRINTH}/project/${project.id}/version?include_changelog=false`, { signal }
+    "Modrinth", `${MODRINTH}/project/${encodeURIComponent(project.id)}/version?include_changelog=false`, { signal }
   );
   return {
     id: project.id,
@@ -153,14 +158,16 @@ function pairsOf(versions, loaders) {
 const CURSEFORGE = "https://api.curseforge.com/v1";
 const MINECRAFT = 432;
 const PAGE = 50;
+const MAX_FILES = 2000;
 // Its modLoader numbers. 0 is "any", 2 Cauldron, 3 LiteLoader: not supported.
 const CURSEFORGE_LOADERS = { 1: "Forge", 4: "Fabric", 5: "Quilt", 6: "NeoForge" };
 
 async function checkCurseForge(slug, apiKey, signal) {
   if (!apiKey) throw new ProviderError("CurseForge needs your own API key to check this mod");
   // no-store: CurseForge's API terms forbid saving or caching its data, and
-  // that includes the browser's own HTTP cache.
-  const init = { signal, cache: "no-store", headers: { Accept: "application/json", "x-api-key": apiKey } };
+  // that includes the browser's own HTTP cache. redirect: following one would
+  // hand the key header to another host.
+  const init = { signal, cache: "no-store", redirect: "error", headers: { Accept: "application/json", "x-api-key": apiKey } };
   const query = new URLSearchParams({ gameId: MINECRAFT, slug });
   const { data } = await getJSON("CurseForge", `${CURSEFORGE}/mods/search?${query}`, init);
   if (!data?.length) throw new ProviderError(`No mod called '${slug}' on CurseForge`);
@@ -175,8 +182,8 @@ async function checkCurseForge(slug, apiKey, signal) {
 
 async function curseForgeFilePairs(id, init) {
   const pairs = [];
-  for (let index = 0; ; index += PAGE) {
-    const { data } = await getJSON("CurseForge", `${CURSEFORGE}/mods/${id}/files?index=${index}&pageSize=${PAGE}`, init);
+  for (let index = 0; index < MAX_FILES; index += PAGE) {
+    const { data } = await getJSON("CurseForge", `${CURSEFORGE}/mods/${encodeURIComponent(id)}/files?index=${index}&pageSize=${PAGE}`, init);
     for (const file of data) {
       let loaders = file.gameVersions.map(normalizeLoader).filter(Boolean);
       if (!loaders.length) {
@@ -189,6 +196,7 @@ async function curseForgeFilePairs(id, init) {
     }
     if (data.length < PAGE) return pairs;
   }
+  throw new ProviderError("This mod has too many files to read on CurseForge");
 }
 
 // ---- Checking a list ----
@@ -200,7 +208,8 @@ export function storageCache(storage) {
     get(slug) {
       try {
         const { at, mod } = JSON.parse(storage.getItem(`modrinth:${slug}`));
-        return Date.now() - at < CACHE_TTL_MS ? mod : null;
+        const whole = mod.versions.every((pair) => Array.isArray(pair) && pair.length === 2);
+        return whole && Date.now() - at < CACHE_TTL_MS ? mod : null;
       } catch {
         return null;
       }
@@ -243,9 +252,9 @@ export async function checkUrls(urls, { apiKey = "", cache = null, signal, deadl
   async function check({ url, provider, slug, cached }) {
     try {
       if (!slug) throw new ProviderError("Not a CurseForge or Modrinth mod link");
-      if (cached) return { provider, url, ...cached };
+      if (cached) return { ...cached, provider, url };
       if (provider === "curseforge") return { provider, url, ...(await checkCurseForge(slug, apiKey, stop)) };
-      const project = (await projects).get(slug.toLowerCase());
+      const project = (await projects)(slug);
       if (!project) throw new ProviderError("Not found on Modrinth");
       const mod = await checkModrinth(project, stop);
       cache?.set(slug, mod);
@@ -254,7 +263,7 @@ export async function checkUrls(urls, { apiKey = "", cache = null, signal, deadl
       if (signal?.aborted) throw signal.reason;
       if (err instanceof ProviderError) return { url, error: err.message };
       if (outOfTime.aborted) return { url, error: "Not fetched before the check ran out of time", timed_out: true };
-      console.error("check failed for", url, err);
+      console.error("check failed for", plain(url), plain(err.message));
       return { url, error: "This mod could not be checked right now" };
     }
   }
@@ -267,7 +276,7 @@ export async function checkUrls(urls, { apiKey = "", cache = null, signal, deadl
       rows[i] = await check(jobs[i]);
     }
   }));
-  return dedupe(rows);
+  return dedupe(rows).map((mod) => ({ ...mod, url: plain(mod.url), ...(mod.name && { name: plain(mod.name) }) }));
 }
 
 // ---- Verdict ----
@@ -335,9 +344,12 @@ export function computeCompatibility(mods, uncheckedCount, timedOut = 0, onlyVer
 
 // ---- Exports ----
 
+// Names come from third parties: no links, images, HTML or extra lines.
+const mdText = (value) => String(value).replace(/\s+/g, " ").replace(/[\\`*_[\]<>&~]/g, "\\$&");
+
 export function toMarkdown(rows) {
   const lines = rows.flatMap((mod) => [
-    `- **${mod.name || mod.url}** (${mod.provider || "?"})`,
+    `- **${mdText(mod.name || mod.url)}** (${mod.provider || "?"})`,
     ...(wasChecked(mod)
       ? mod.versions.map(([version, loader]) => `  - ${version} → ${loader}`)
       : [`  - Could not be checked: ${mod.error || "no versions returned"}`]),
@@ -347,8 +359,9 @@ export function toMarkdown(rows) {
 
 function csvCell(value) {
   // Mod names come from third parties. A leading =, +, - or @ makes the cell a
-  // formula when the export is opened in Excel or Sheets.
-  const text = String(value).replace(/^(?=[=+\-@\t\r])/, "'");
+  // formula when the export is opened in Excel or Sheets. So may one after a
+  // semicolon or tab, where that is the separator, and the full-width signs.
+  const text = String(value).replace(/(?<=^|[;\t\r\n])(?=[\s"]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20\t\r])/g, "'");
   return `"${text.replaceAll('"', '""')}"`;
 }
 

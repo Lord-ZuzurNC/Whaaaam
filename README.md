@@ -37,7 +37,9 @@ check CurseForge mods, request your own at
 be checked, with the reason, and still counts in the verdict.
 
 To run the page from a copy of the repository, serve the folder with any static
-web server, for example `python3 -m http.server`, and open the address it prints.
+web server, for example `python3 -m http.server --bind 127.0.0.1`, and open the
+address it prints. Without `--bind`, other machines on your network could read the
+folder, including a `.env` holding your key.
 
 ### Command line
 
@@ -77,7 +79,7 @@ force them. Exit status, so it composes into scripts:
 | Status | Meaning                                                                         |
 | ------ | ------------------------------------------------------------------------------- |
 | `0`    | the list shares a version (fully, or as a majority consensus)                   |
-| `1`    | no URLs or a wrong option, or some mods were not fetched before the deadline    |
+| `1`    | no URLs or a wrong option, or some mods could not be checked                    |
 | `2`    | the list shares no version, or nothing could be checked                         |
 
 Two settings come from the environment or from a `.env` file next to `cli.js`
