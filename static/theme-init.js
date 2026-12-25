@@ -2,6 +2,9 @@
 // sees a dark flash. A separate file because the page's Content-Security-Policy
 // blocks inline scripts. app.js owns the switch itself.
 (function () {
+  // A CSP in a <meta> cannot forbid framing, so a framed copy shows nothing.
+  if (window.top !== window.self) document.documentElement.hidden = true;
+
   var choices = { theme: ["macchiato", "latte"], accent: ["mauve", "orange"] };
   Object.keys(choices).forEach(function (name) {
     var chosen = new URLSearchParams(location.search).get(name);

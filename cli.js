@@ -31,7 +31,7 @@ options:
 
 exit status:
   0  the list shares a version (fully, or as a majority consensus)
-  1  no URLs or a wrong option, or some mods were not fetched in time
+  1  no URLs or a wrong option, or some mods could not be checked
   2  the list shares no version, or nothing could be checked
 
 environment (also read from a .env file next to this one):
@@ -140,13 +140,14 @@ async function main() {
     if (options.out === "-") process.stdout.write(text);
     else {
       const path = options.out || `mods-${Date.now()}.${options.export}`;
-      writeFileSync(path, text);
+      // wx: a name you did not choose never overwrites a file.
+      writeFileSync(path, text, { flag: options.out ? "w" : "wx" });
       console.log(`\nWrote ${path}`);
     }
   }
 
   if (verdict.type === "bad") return 2;
-  return timedOut ? 1 : 0;
+  return unchecked.length ? 1 : 0;
 }
 
 try {

@@ -2,7 +2,9 @@
 // address a test did not plan for fails it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, test } from "node:test";
 
 import {
@@ -65,7 +67,8 @@ test("a host is matched exactly, and decoration is dropped", () => {
     "http://curseforge.com@169.254.169.254/latest/meta-data/",
     "https://modrinth.com.attacker.example/mod/sodium",
     "https://attacker.example/?ref=modrinth.com",
-    "https://modrinth.com:99999/mod/sodium", "javascript:alert(1)", "file:///etc/passwd", "nonsense", "",
+    "https://modrinth.com:99999/mod/sodium", "javascript:alert(1)", "file:///etc/passwd",
+    "https://constructor/mod/sodium", "https://__proto__/mod/sodium", "nonsense", "",
   ]) assert.equal(parseModUrl(url), null, url);
   assert.equal(parseModUrl("https://user:pw@WWW.Modrinth.com/mod/sodium").url, "https://www.modrinth.com/mod/sodium");
 });
@@ -74,6 +77,7 @@ test("a page that is not a mod has no slug", () => {
   for (const url of [
     "https://modrinth.com/", "https://modrinth.com/discover/mods", "https://modrinth.com/mod/..%2f..%2fadmin",
     "https://modrinth.com/mod/%", "https://www.curseforge.com/minecraft", "https://www.curseforge.com/minecraft/mc-mods",
+    "https://www.curseforge.com/minecraft/[Click](https:e.example)/jei",
   ]) assert.equal(parseModUrl(url).slug, null, url);
 });
 
@@ -105,6 +109,39 @@ test("two links to one mod make one row, where the first was pasted", async () =
   mockFetch(sodiumRoutes([{ game_versions: ["26.4"], loaders: ["fabric"] }]));
   const rows = await checkUrls([SODIUM, "nonsense", `${SODIUM}/gallery`, "https://modrinth.com/mod/AANobbMI"]);
   assert.deepEqual(rows.map((r) => r.name), ["Sodium", undefined]);
+});
+
+test("a slug that spells another project's id does not replace that project", async () => {
+  const twin = { id: "ZZZZZZZZ", slug: "aanobbmi", title: "Twin" };
+  const byId = "https://modrinth.com/mod/AANobbMI", bySlug = "https://modrinth.com/mod/aanobbmi";
+  for (const projects of [[sodiumProject, twin], [twin, sodiumProject]]) {
+    mockFetch([
+      ["/projects?", projects],
+      ["/project/AANobbMI/", [{ game_versions: ["1.20.1"], loaders: ["forge"] }]],
+      ["/project/ZZZZZZZZ/", [{ game_versions: ["26.4"], loaders: ["fabric"] }]],
+    ]);
+    assert.deepEqual((await checkUrls([byId, bySlug])).map((r) => r.name), ["Sodium", "Twin"]);
+    assert.deepEqual((await checkUrls([byId])).map((r) => r.name), ["Sodium"]);
+  }
+});
+
+test("a project without a slug does not take the rest of the list down", async () => {
+  mockFetch([
+    ["/projects?", [{ id: "B", slug: null, title: "Draft" }, sodiumProject]],
+    ["/version", [{ game_versions: ["26.4"], loaders: ["fabric"] }]],
+  ]);
+  assert.equal((await checkUrls([SODIUM]))[0].name, "Sodium");
+});
+
+test("a stored answer cannot change the link, and a malformed one is fetched again", async () => {
+  const stored = (mod) => storageCache({ getItem: () => JSON.stringify({ at: Date.now(), mod }), setItem() {} });
+  mockFetch(sodiumRoutes([{ game_versions: ["26.4"], loaders: ["fabric"] }]));
+  const planted = { id: "x", name: "Stored", provider: "x", url: "javascript:alert(1)", versions: [fab("1.20.1")] };
+  const [row] = await checkUrls([SODIUM], { cache: stored(planted) });
+  assert.deepEqual([row.name, row.url, row.provider], ["Stored", SODIUM, "modrinth"]);
+  for (const versions of ["1.20.1", undefined, ["1.20.1"]]) {
+    assert.equal((await checkUrls([SODIUM], { cache: stored({ ...planted, versions }) }))[0].name, "Sodium");
+  }
 });
 
 test("a re-check answers from the session cache until it is a day old", async (t) => {
@@ -153,6 +190,8 @@ test("CurseForge sends the user's key and never caches the answer", async () => 
   assert.deepEqual(row.versions, [["26.4", "NeoForge"], ["1.20.1", "Forge"]]);
   assert.equal(calls[0].init.headers["x-api-key"], "k");
   assert.equal(calls[0].init.cache, "no-store");
+  // A redirect would carry the key header to another host.
+  assert.equal(calls[0].init.redirect, "error");
 });
 
 test("a CurseForge mod with no index falls back to its files, without inventing a loader", async () => {
@@ -169,6 +208,18 @@ test("a CurseForge mod with no index falls back to its files, without inventing 
   const [row] = await checkUrls([JEI], { apiKey: "k" });
   assert.deepEqual(row.versions, [["1.20.1", "NeoForge"], ["1.19.2", "Fabric"], ["1.18.2", "NeoForge"]]);
   assert.equal(calls.length, 3);
+});
+
+test("an endless CurseForge file list stops, and the mod says why", async () => {
+  const page = Array.from({ length: 50 }, () => ({ gameVersions: ["1.12.2"], fileName: "x-forge.jar" }));
+  const calls = mockFetch([["/mods/search", { data: [{ id: "7/../8", name: "Old" }] }], ["/files", { data: page }]]);
+  const realURL = globalThis.fetch;
+  const raw = [];
+  globalThis.fetch = (url, init) => { raw.push(String(url)); return realURL(url, init); };
+  const [row] = await checkUrls([JEI], { apiKey: "k" });
+  assert.match(row.error, /too many files/);
+  assert.equal(calls.length, 41);
+  assert.ok(raw[1].includes("/mods/7%2F..%2F8/files"), raw[1]);
 });
 
 // ---- Failures ----
@@ -283,6 +334,58 @@ test("exports keep failed mods and defuse spreadsheet formulas", () => {
   assert.match(toMarkdown(rows), /- 26\.4 → Fabric\n- \*\*nonsense\*\* \(\?\)\n {2}- Could not be checked: Not found\n$/);
 });
 
+test("control characters in names, links and logs become spaces", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  mockFetch([
+    ["/projects?", [{ ...sodiumProject, title: "So\x1b[2J\r\ndium\x9b" }]],
+    ["/version", [{ game_versions: ["26.4"], loaders: ["fabric"] }]],
+    ["/mods/search", new Response("\x1b]0;x\x07")],
+  ]);
+  const rows = await checkUrls([SODIUM, "x\x1b[2J\rAll good\x1b[8m", JEI], { apiKey: "k" });
+  assert.deepEqual([rows[0].name, rows[1].url], ["So [2J dium ", "x [2J All good [8m"]);
+  assert.equal(logged.mock.callCount(), 1);
+  assert.doesNotMatch(logged.mock.calls[0].arguments.join(" "), /\p{Cc}/u);
+});
+
+test("the Markdown export shows third-party names as plain text, one line each", () => {
+  const text = toMarkdown([
+    { name: "![](https://e.example/p.png)\n- **Fake** <b>", provider: "modrinth", url: SODIUM, versions: [fab("26.4")] },
+    { url: "[Get it](https://e.example/)\r- x", error: "Not found" },
+  ]);
+  assert.equal(text, "# Whaaaam\n\n" +
+    "- **!\\[\\](https://e.example/p.png) - \\*\\*Fake\\*\\* \\<b\\>** (modrinth)\n  - 26.4 → Fabric\n" +
+    "- **\\[Get it\\](https://e.example/) - x** (?)\n  - Could not be checked: Not found\n");
+});
+
+test("no CSV cell starts a formula, whichever separator the spreadsheet uses", () => {
+  // What a reader set to `separator` sees: quotes count only at the start of a cell.
+  const cells = (text, separator) => {
+    const out = [""];
+    let quoted = false, start = true;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') out[out.length - 1] += c;
+        else if (text[i + 1] === '"') { out[out.length - 1] += c; i++; } else quoted = false;
+      } else if (c === separator || c === "\n" || c === "\r") { out.push(""); start = true; continue; }
+      else if (c === '"' && start) quoted = true;
+      else out[out.length - 1] += c;
+      start = false;
+    }
+    return out;
+  };
+  const bad = ["=1+1", " =1+1", "\n=1+1", "\uFF1D1+1", "a;=1+1;b", 'a;"=1+1;b', "a; =1+1", "a\t=1+1", "a\n=1+1", "a;@x", "a;\uFF0B1"];
+  for (const value of bad) {
+    const text = toCSV([{ url: value, error: "x" }, { name: value, url: SODIUM, versions: [fab("26.4")] }]);
+    for (const separator of [",", ";", "\t"]) {
+      for (const cell of cells(text, separator)) {
+        assert.doesNotMatch(cell, /^\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/, `${JSON.stringify(value)} with ${JSON.stringify(separator)}`);
+      }
+    }
+  }
+  assert.ok(toCSV([{ name: "Foo - bar; baz", url: SODIUM, versions: [fab("26.4")] }]).includes('"Foo - bar; baz"'));
+});
+
 // ---- Page ----
 
 test("the page works from a sub-path: no asset address starts at the root", () => {
@@ -340,5 +443,27 @@ test("the command line refuses options it cannot honour", () => {
     assert.equal(run.status, 1, args.join(" "));
     assert.match(run.stderr, message);
     assert.doesNotMatch(run.stderr, /^\s+at /m, "a stack trace reached the user");
+  }
+});
+
+test("a list that was only partly checked does not exit 0", () => {
+  const dir = mkdtempSync(join(tmpdir(), "whaaaam-"));
+  try {
+    const mock = join(dir, "mock.mjs");
+    writeFileSync(mock, `globalThis.fetch = async (url) => Response.json(String(url).includes("/projects?")
+      ? [{ id: "A", slug: "sodium", title: "Sodium" }] : [{ game_versions: ["26.4"], loaders: ["fabric"] }]);
+      Date.now = () => 1;`);
+    const run = (...args) => spawnSync(process.execPath,
+      ["--import", mock, join(import.meta.dirname, "cli.js"), ...args], { cwd: dir, encoding: "utf8", input: "" });
+    assert.equal(run(SODIUM).status, 0);
+    assert.equal(run(SODIUM, "nonsense").status, 1);
+    // The default export name never overwrites a file; a name you choose does.
+    writeFileSync(join(dir, "mods-1.md"), "mine");
+    assert.match(run(SODIUM, "--export", "md").stderr, /EEXIST/);
+    assert.equal(readFileSync(join(dir, "mods-1.md"), "utf8"), "mine");
+    assert.equal(run(SODIUM, "--export", "md", "--out", "mods-1.md").status, 0);
+    assert.match(readFileSync(join(dir, "mods-1.md"), "utf8"), /Sodium/);
+  } finally {
+    rmSync(dir, { recursive: true });
   }
 });
