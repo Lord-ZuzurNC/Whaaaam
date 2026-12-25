@@ -2,17 +2,15 @@
 // sees a dark flash. A separate file because the page's Content-Security-Policy
 // blocks inline scripts. app.js owns the switch itself.
 (function () {
-  var VALID = ["latte", "macchiato"];
-  var theme = null;
-  try {
-    var fromUrl = new URLSearchParams(window.location.search).get("theme");
-    if (VALID.indexOf(fromUrl) !== -1) theme = fromUrl;
-    if (!theme) {
-      var saved = localStorage.getItem("theme");
-      if (VALID.indexOf(saved) !== -1) theme = saved;
+  var choices = { theme: ["macchiato", "latte"], accent: ["mauve", "orange"] };
+  Object.keys(choices).forEach(function (name) {
+    var chosen = new URLSearchParams(location.search).get(name);
+    try {
+      if (choices[name].indexOf(chosen) === -1) chosen = localStorage.getItem(name);
+    } catch (e) {
+      // Private mode or blocked storage: fall through to the default.
     }
-  } catch (e) {
-    // Private mode or blocked storage: fall through to the default.
-  }
-  document.documentElement.setAttribute("data-theme", theme || "macchiato");
+    if (choices[name].indexOf(chosen) === -1) chosen = choices[name][0];
+    document.documentElement.setAttribute("data-" + name, chosen);
+  });
 })();

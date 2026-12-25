@@ -291,12 +291,12 @@ test("the page works from a sub-path: no asset address starts at the root", () =
   }
 });
 
-// [foreground, background, minimum contrast]. --accent on --surface may be 3:1
+// [foreground, background, minimum contrast]. The accents on --surface may be 3:1
 // only because the wordmark is WCAG large text, hence the --step-3 check.
 const CONTRAST = [
   ["text", "bg", 4.5], ["text", "surface", 4.5], ["subtext", "bg", 4.5], ["subtext", "surface", 4.5],
-  ["text", "good-tint", 4.5], ["text", "warn-tint", 4.5], ["text", "bad-tint", 4.5], ["on-accent", "accent", 4.5],
-  ["border", "bg", 3], ["border", "surface", 3], ["accent", "surface", 3],
+  ["text", "good-tint", 4.5], ["text", "warn-tint", 4.5], ["text", "bad-tint", 4.5], ["on-accent", "mauve", 4.5], ["on-accent", "orange", 4.5],
+  ["border", "bg", 3], ["border", "surface", 3], ["mauve", "surface", 3], ["orange", "surface", 3],
 ];
 
 test("every palette clears WCAG AA", () => {

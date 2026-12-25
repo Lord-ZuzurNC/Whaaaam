@@ -29,8 +29,8 @@
   --border: #8087a2;
   --text: #cad3f5;
   --subtext: #a5adcb;
-  --accent: #8aadf4;
-  --accent-hover: #9fbcf6;
+  --mauve: #c6a0f6;
+  --orange: #f5a97f;
   --on-accent: #24273a;
   --visited: #c6a0f6;
   --good: #a6da95;
@@ -42,6 +42,16 @@
   --shadow: rgba(0, 0, 0, 0.36);
 }
 
+/* The accent is the user's choice, in either theme. */
+:root {
+  --accent: var(--mauve);
+  --accent-hover: color-mix(in srgb, var(--accent), var(--text) 18%);
+}
+
+[data-accent="orange"] {
+  --accent: var(--orange);
+}
+
 [data-theme="latte"] {
   --bg: #eff1f5;
   --surface: #e6e9ef;
@@ -49,8 +59,8 @@
   --border: #7c7f93;
   --text: #4c4f69;
   --subtext: #5c5f77;
-  --accent: #1e66f5;
-  --accent-hover: #1a5ad8;
+  --mauve: #8839ef;
+  --orange: #cb4b01; /* Catppuccin's peach, darkened: stock is 2.98:1 under white */
   --on-accent: #ffffff;
   --visited: #8738ed;
   --good: #398e26;
@@ -175,11 +185,10 @@ a:visited {
 
 header {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  position: relative;
   gap: 1rem;
-  padding: 1.25rem var(--gutter);
+  padding: 0.75rem var(--gutter);
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
@@ -204,9 +213,52 @@ h1 {
   stroke-linejoin: round;
 }
 
+.appearance {
+  display: flex;
+  align-items: center;
+}
+
+.accents {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The label is the target; the radio inside it is the dot you see. */
+.accents label {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.accents input {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--dot);
+  cursor: pointer;
+}
+
+.accents [value="mauve"] { --dot: var(--mauve); }
+.accents [value="orange"] { --dot: var(--orange); }
+
+.accents input:checked {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.accents input:focus-visible {
+  outline: 2px solid var(--dot);
+  outline-offset: 5px;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+
 .icon-btn {
-  position: absolute;
-  right: var(--gutter);
   display: grid;
   place-items: center;
   width: 44px;
@@ -872,6 +924,10 @@ details[open] > summary {
    ============================================================ */
 
 @media (forced-colors: active) {
+  .accents input {
+    forced-color-adjust: none;
+  }
+
   .compatibility-summary {
     border-width: 2px;
   }

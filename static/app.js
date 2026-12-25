@@ -1,8 +1,10 @@
 import { checkUrls, computeCompatibility, storageCache, toCSV, toMarkdown, wasChecked } from "./core.js";
 
-// ---- Theme ----
-// theme-init.js has already set [data-theme] from ?theme=, then localStorage.
-const isDarkTheme = () => document.documentElement.dataset.theme !== "latte";
+// ---- Appearance ----
+// theme-init.js has already set data-theme and data-accent, from the address
+// (?theme=, ?accent=) or else localStorage.
+const look = document.documentElement.dataset;
+const isDarkTheme = () => look.theme !== "latte";
 const themeToggle = document.getElementById("theme-toggle");
 
 // The marks that ship as two files, one per theme.
@@ -14,18 +16,25 @@ function showTheme() {
   });
 }
 
-themeToggle.onclick = () => {
-  const theme = isDarkTheme() ? "latte" : "macchiato";
-  document.documentElement.dataset.theme = theme;
+function choose(name, value) {
+  look[name] = value;
   try {
-    localStorage.setItem("theme", theme);
+    localStorage.setItem(name, value);
   } catch { /* blocked storage: the choice lasts until the page closes */ }
-  // A shared ?theme= link would undo the choice on the next reload.
+  // A shared ?theme= or ?accent= link would undo the choice on the next reload.
   const url = new URL(location);
-  url.searchParams.delete("theme");
+  url.searchParams.delete(name);
   history.replaceState({}, "", url);
+}
+
+themeToggle.onclick = () => {
+  choose("theme", isDarkTheme() ? "latte" : "macchiato");
   showTheme();
 };
+document.querySelectorAll('[name="accent"]').forEach((radio) => {
+  radio.checked = radio.value === look.accent;
+  radio.onchange = () => choose("accent", radio.value);
+});
 showTheme();
 
 // ---- Status line (validation + request failures) ----

@@ -130,8 +130,9 @@ The key is sent only to CurseForge. See [SECURITY.md](SECURITY.md).
 ## Themes
 
 Two Catppuccin palettes: Latte (light) and Macchiato (dark, the default). The
-button in the header switches between them. The choice is saved in the browser,
-and `?theme=latte` or `?theme=macchiato` in the address forces one.
+button in the header switches between them, and the two dots beside it set the
+accent, mauve or orange. Both choices are saved in the browser. An address can
+force them: `?theme=latte&accent=orange`.
 
 ## Development
 
